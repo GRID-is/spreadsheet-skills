@@ -1,2 +1,4 @@
-* @GRID-is/agentic-developers
-* @hoddmachine
+# Dependabot
+/package.json        @GRID-is/agentic-developers @hoddmachine
+/package-lock.json   @GRID-is/agentic-developers @hoddmachine
+/.github/workflows/  @GRID-is/agentic-developers @hoddmachine
