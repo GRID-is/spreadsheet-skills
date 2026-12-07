@@ -2,7 +2,7 @@
 
 # Styles, number formats, comments, notes, tables, themes
 
-Generated from `@grid-is/spreadsheet-engine@17.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 Cell formatting is read through `cell.style` and written with `Workbook.editCell` (the `s` field) or the managers below. Threaded comments, legacy notes, Excel tables and the workbook theme each have a manager on the workbook.
 
@@ -139,7 +139,6 @@ underline?: CSFUnderlineStyle
 Manages a workbook's styles array with efficient deduplication.
 
 This class stores complete styles including number format properties.
-Cell objects can override these formats using their userZ/formulaZ properties.
 
 The cache uses property-based keys (sorted properties + values) rather than JSON.stringify
 to ensure deterministic hashing regardless of property insertion order.
@@ -406,7 +405,8 @@ Returns: A {@link NamedStyleRenameResult} describing how many pool entries had t
 
 ```ts
 type NamedStyleDeleteResult = {
-  /** `true` if a named style was found and removed, `false` otherwise. */ removed: boolean;
+  /** `true` if a named style was found and removed, `false` otherwise. */
+  removed: boolean;
   /**
    * Number of anonymous styles whose `extendsStyle` was cleared as a consequence of the
    * delete. Always `0` when `removed` is `false`.
@@ -865,7 +865,11 @@ Returns: true if the table's ref was adjusted or the table was removed.
 get(name: string): Table | null
 ```
 
-Look up a table by name (case-insensitive).
+Look up a table by name under {@link tableNameKey}, as Excel finds a table: `STRASSE` finds
+`Straße`, and `λογοσ` finds `λογος`, but `𐐀_t` (U+10400) does not find `𐐨_t` (U+10428), though
+`toLowerCase` takes one to the other. The table whose name is the same ignoring case is found
+first; else, where several tables match, the one registered first (a rename registers a table
+anew).
 
 ### getAll()
 
@@ -1028,11 +1032,25 @@ rename(newName: string): void
 
 Rename this table and rewrite all structured references in formulas.
 
+- `newName`: the table's new name
+
 ### containsCoords()
 
 ```ts
 containsCoords(row: number, column: number): boolean
 ```
+
+### overlaps()
+
+```ts
+overlaps(area: SlimRange): boolean
+```
+
+Whether an area of the table's sheet overlaps the table, header and totals rows included.
+
+- `area`: the area, in zero-based coordinates
+
+Returns: true if at least one cell of the area is in the table
 
 ### wholeTable()
 

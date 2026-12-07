@@ -51,12 +51,12 @@ events, and keep the events in a ref until the next message goes to the agent.
 ```tsx
 import { useEffect, useRef, useState } from "react";
 import { Model } from "@grid-is/spreadsheet-engine";
-import { SpreadsheetEditor, type EditorEvent, type SpreadsheetEditorController } from "@grid-is/spreadsheet-editor";
+import { SpreadsheetEditor, type EditorEvent, type SpreadsheetController } from "@grid-is/spreadsheet-editor";
 import "@grid-is/spreadsheet-editor/style.css";
 
 export default function App() {
   const [model, setModel] = useState<Model | null>(null);
-  const controller = useRef<SpreadsheetEditorController>(null);
+  const controller = useRef<SpreadsheetController>(null);
   const userEdits = useRef<EditorEvent[]>([]);          // since the agent's last turn
 
   useEffect(() => {
@@ -243,7 +243,7 @@ The controller does both:
 ```tsx
 const REF = /(?:'[^']+'|[A-Za-z0-9_]+)!\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?/g;
 
-function AssistantText({ text, controller }: { text: string; controller: React.RefObject<SpreadsheetEditorController | null> }) {
+function AssistantText({ text, controller }: { text: string; controller: React.RefObject<SpreadsheetController | null> }) {
   const parts = text.split(REF);
   const refs = text.match(REF) ?? [];
   return (
@@ -347,9 +347,9 @@ server are `spreadsheet-agent-tools`. Docs: <https://docs.grid.is/agent-tools/> 
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-editor@0.6.0`
-- `@grid-is/spreadsheet-engine@17.1.1`
-- `@grid-is/agent-tools@0.3.3`
+- `@grid-is/spreadsheet-editor@0.14.0`
+- `@grid-is/spreadsheet-engine@19.1.1`
+- `@grid-is/agent-tools@0.7.0`
 <!-- /generated:versions -->
 
 If an installed package is newer than the versions above, read its `dist/index.d.ts` (the tools

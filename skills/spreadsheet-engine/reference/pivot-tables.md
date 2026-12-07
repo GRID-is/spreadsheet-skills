@@ -2,7 +2,7 @@
 
 # Pivot tables
 
-Generated from `@grid-is/spreadsheet-engine@17.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 Pivot table support as exposed by the type definitions. Check the docs for the current release status before relying on it.
 
@@ -45,6 +45,56 @@ removals do not affect the returned array. Iterate the manager itself for the li
 
 Iterate the workbook's pivot tables in insertion order (live, unlike {@link getAll}).
 
+### add()
+
+```ts
+add(options: PivotAddOptions, behavior?: {
+    skipRecalc?: boolean;
+  }): PivotTable
+```
+
+Create a pivot table over a worksheet source range, register it, write its output on
+`options.sheetName` and recalculate the model. The source's header row names the fields. The
+table shares an existing cache over the same source range and headers, and otherwise gets one
+of its own, refreshed from the source. As in a pivot table Excel creates, its fields hide items
+with no data. A failure leaves nothing behind: the table, its cells and an unshared cache are
+removed again.
+
+- `behavior.skipRecalc`: skip the recalculation call; the output region is still marked
+changed
+
+### update()
+
+```ts
+update(pt: PivotTable, mutate: (pt: PivotTable) => void, options?: {
+    skipRecalc?: boolean;
+  }): void
+```
+
+Edit a registered pivot table in place. `mutate` runs with the table's mutators unlocked
+(`rename`, `setLayoutForm`, the field, item and measure handles, ...); then the definition is
+normalized, the output rewritten and the model recalculated. If `mutate` throws, or the new
+output does not fit, the definition is restored, the cells are left as they were and the
+error propagates. While `mutate` runs, structural edits to the pivot's sheet (inserting,
+deleting or moving rows, columns or cells; renaming, copying or removing the sheet) and a
+refresh of its cache are refused.
+
+- `options.skipRecalc`: skip the recalculation call; the changed output regions are still
+marked changed
+
+### delete()
+
+```ts
+delete(pt: PivotTable, options?: {
+    skipRecalc?: boolean;
+  }): void
+```
+
+Remove a registered pivot table, clearing its cells (values, styles, number formats) and
+dropping a cache no other pivot table references.
+
+- `options.skipRecalc`: skip the recalculation call; the vacated region is still marked changed
+
 ### refreshCache()
 
 ```ts
@@ -66,7 +116,11 @@ Field-level changes in source headers are reconciled against the cache
 
 - REORDERED columns: remap by name; pivot keeps the same logical fields.
 - RENAMED or DELETED (header cleared): the cache field is removed and every PT reference
-  (data, row/col, page) is silently dropped.
+  (data, row/col, page) is silently dropped; the column comes back as a new field, named by
+  its new header or, when the header was cleared, `Field<n>` by its position (see
+  {@link sourceHeaderNames}). So after a delete of the whole source range (which keeps the
+  ref), the fields become `Field1..Field<k>` and the pivot table loses every field reference,
+  except to a field already named `Field<n>` for its column.
 - DUPLICATE column names (case-insensitive): throw {@link PivotDuplicateSourceHeadersError}
   by default. Stricter than Excel, which silently picks the first match by position and
   produces wrong values; the throw preempts that corruption. (Excel throws "PivotTable field
@@ -75,9 +129,13 @@ Field-level changes in source headers are reconciled against the cache
 
 Derived fields --- calculated (`formula`) and grouped (`fieldGroup`) --- are preserved across a
 refresh, and reconciled against the new columns when the source structure changes (reorder /
-rename / add / delete): see {@link _computeDerivedFieldPreservingRemap}. Re-materializing
-throws `PivotOutputOverlapsDataError` if the refresh would grow a pivot's output footprint
-into populated user cells (mirroring Excel's "this action will overlap..." dialog).
+rename / add / delete): see {@link _computeDerivedFieldPreservingRemap}.
+
+A pivot table whose refreshed output would cover a cell with a value, or another pivot
+table's region, collapses to its anchor cell, as in Excel: the anchor shows `#SPILL!`, the
+rest of its output is cleared, the cells in its way are kept, and GETPIVOTDATA on it returns
+`#REF!`. The cache is refreshed all the same. A later refresh lays the pivot table out again
+once nothing is in its way.
 
 On any change --- rebuilt records OR a field-only remap (rename / reorder / drop / add of a
 source column, which changes captions and dependent results while records stay identical) ---
@@ -96,8 +154,7 @@ producing values from the wrong column when an existing field's name matches mul
 headers. Default is to throw, which is stricter than Excel but preempts the corruption.
 - `options.skipRematerialize`: if true, return right after the records are rebuilt, skipping
 the per-PT re-materialize, the GETPIVOTDATA range marks, and the recalc. For the load path
-({@link _materializePivotOnLoad}), which materializes each pivot itself --- once, with the
-collision check skipped over its own saved output.
+({@link _materializePivotOnLoad}), which materializes each pivot itself, once.
 
 Returns: true when the cache's records were actually rebuilt from the source, false when the
 cache doesn't exist, isn't a worksheet source, or the freshly-read records (including their
@@ -137,12 +194,6 @@ the first registered pivot wins on ambiguous overlaps.
 Runtime representation of a pivot table. Wraps the JSF PivotTable definition and provides
 methods for computing layout, writing to sheet cells, and looking up values for GETPIVOTDATA.
 
-### jsf
-
-```ts
-readonly jsf: PivotTable
-```
-
 ### cacheIndex
 
 ```ts
@@ -154,17 +205,19 @@ serialization correlation; runtime lookups go through the attached cache directl
 because the invariant "matches `manager._caches.indexOf(_cache)`" must be updated atomically
 with the cache attachment.
 
-### new PivotTable()
-
-```ts
-constructor(jsf: PivotTable)
-```
-
 ### name
 
 ```ts
 get name(): string
 ```
+
+### cache
+
+```ts
+get cache(): PivotCache | null
+```
+
+The live cache this pivot table computes from (possibly shared), or null before it is bound.
 
 ### sheet
 
@@ -195,6 +248,45 @@ get colFieldIndices(): readonly number[]
 ```
 
 Column field indices with negative placeholders (e.g. -2 for "Values") filtered out.
+
+### fields
+
+```ts
+get fields(): readonly PivotField[]
+```
+
+### rowFields
+
+```ts
+get rowFields(): readonly PivotField[]
+```
+
+### colFields
+
+```ts
+get colFields(): readonly PivotField[]
+```
+
+### pageFields
+
+```ts
+get pageFields(): readonly PivotField[]
+```
+
+### addMeasure()
+
+```ts
+addMeasure(field: PivotField, options?: {
+    name?: string;
+    aggregation?: PivotDataFieldAggregation;
+  }): PivotMeasure
+```
+
+### measures
+
+```ts
+get measures(): readonly PivotMeasure[]
+```
 
 ### dataFields
 
@@ -230,13 +322,66 @@ get location(): import("@jsfkit/types").PivotTableLocation
 ### rowGrandTotals
 
 ```ts
-get rowGrandTotals(): boolean | undefined
+get rowGrandTotals(): boolean
 ```
 
 ### colGrandTotals
 
 ```ts
-get colGrandTotals(): boolean | undefined
+get colGrandTotals(): boolean
+```
+
+### layoutForm
+
+```ts
+get layoutForm(): "compact" | "outline" | "tabular"
+```
+
+The report layout form, read from the fields on the row and column axes: the form is recorded
+per field and the layout renders from those flags, while the root `compact` and `outline` are
+the defaults for a field placed later. Fields that disagree report the least tabular form among
+them, compact before outline. A definition with no axis field reports the root's form.
+
+### showMissing
+
+```ts
+get showMissing(): boolean
+```
+
+### missingCaption
+
+```ts
+get missingCaption(): string | undefined
+```
+
+### rename()
+
+```ts
+rename(newName: string): void
+```
+
+### setGrandTotals()
+
+```ts
+setGrandTotals(axis: "row" | "col", enabled: boolean): void
+```
+
+### setLayoutForm()
+
+```ts
+setLayoutForm(form: "compact" | "outline" | "tabular"): void
+```
+
+### setShowMissing()
+
+```ts
+setShowMissing(show: boolean): void
+```
+
+### setMissingCaption()
+
+```ts
+setMissingCaption(caption: string | undefined): void
 ```
 
 ### style
@@ -309,15 +454,58 @@ Verified against `excel-test/pivot-valuesouter-colsubtotal-verify` and
 ### getDataValue()
 
 ```ts
-getDataValue(dataFieldName: string, criteria: Array<[
+getDataValue(dataFieldName: string | null, criteria: Array<[
     string,
     CellValue
-  ]>, options?: {
-    caseSensitiveFieldNames?: boolean;
-  }): CellValue | PivotLookupError
+  ]>, options?: PivotLookupOptions): CellValue | PivotLookupError
 ```
 
-Look up an aggregated value by data field name and field/item criteria (GETPIVOTDATA).
+Look up an aggregated value by data field name and field/item criteria (GETPIVOTDATA). A null
+name takes the pivot table's first data field, as GETPIVOTDATA's Excel-97 text form does when
+it names no data field.
+
+### emptyCriterionItem()
+
+```ts
+emptyCriterionItem(fieldName: string, criteria: ReadonlyArray<[
+    string,
+    CellValue
+  ]>, options?: PivotLookupOptions): null | ""
+```
+
+The item that an empty GETPIVOTDATA criterion selects in the field `fieldName`, in Google
+Sheets mode (see {@link emptyCriterionItem}). A pivot table with no cache shows no items, so
+the criterion selects the blank item.
+
+- `fieldName`: The name of the field the empty criterion is for
+- `criteria`: All the criteria, whose items in the outer fields select the group
+- `options`: The lookup options
+
+Returns: null for the blank item, "" for the "" item
+
+### hasCriteriaField()
+
+```ts
+hasCriteriaField(name: string, options?: PivotLookupOptions): boolean
+```
+
+Whether GETPIVOTDATA criteria can name `name` as a field: a row, column or page field of this
+pivot table, matched case-insensitively unless `caseSensitiveFieldNames`, and naming a field
+with an empty name only if `matchEmptyFieldName`. A pivot table with no cache has none.
+
+- `name`: The field name to look for
+- `options`: The lookup options
+
+Returns: Whether criteria can name the field
+
+### matchLookupName()
+
+```ts
+matchLookupName(name: string | number): PivotLookupName | null
+```
+
+What a name names in this pivot table (see {@link matchLookupName}), or null when it names
+nothing in it. A pivot table with no cache names nothing.
 
 ### containsOutput()
 
@@ -360,16 +548,16 @@ cell is blocked.
 Body-bounds consumers keep using `getOutputBounds`: `syncLayoutToJSF`'s `ref` excludes the page
 area by Excel convention, and the adopted-output export scrub deliberately reads only the body.
 
+While the pivot table still shows its saved output (see {@link _savedOutput}), the body is its
+saved `ref`, not the computed output bounds.
+
+A collapsed pivot table (see {@link _collapsed}) shows no page fields, so its footprint is its
+anchor cell alone.
+
 ## class PivotCache
 
 Runtime representation of a pivot cache: wraps the JSF `PivotCache` definition and exposes
 resolved records with shared-item indices replaced by actual values.
-
-### jsf
-
-```ts
-readonly jsf: PivotCache
-```
 
 ### resolvedRecords
 
@@ -423,6 +611,18 @@ get sourceSheet(): string | undefined
 get sourceRef(): string | undefined
 ```
 
+### adjustSourceRangeForBoundedEdit()
+
+```ts
+adjustSourceRangeForBoundedEdit(sheetName: string, dimension: Dimension, index: number, count: number, spanLo: number, spanHi: number): void
+```
+
+Adjust the source data range after a bounded (partial-width/height) cell insert or delete
+on a sheet, whose shift band spans `[spanLo, spanHi]` on the cross axis. Only a band fully
+covering the source range's cross-axis extent adjusts the ref: its cells then shift exactly
+as a whole-row/column edit would. A band covering the extent only partially leaves the ref
+alone. See {@link adjustRangeStringForBoundedEdit} for the rule.
+
 ### adjustSourceRangeForMove()
 
 ```ts
@@ -446,7 +646,8 @@ type PivotColRole = {
    * Always `'subtotal'`: the column axis has no outline/separator placement (column subtotals
    * always sit right-of-group), so there is no column-subheading row-axis analog.
    */
-  kind: "subtotal"; /** 1-based column-field nesting level (1 = outermost). */
+  kind: "subtotal";
+  /** 1-based column-field nesting level (1 = outermost). */
   level: number;
 }
 ```
@@ -456,7 +657,8 @@ type PivotColRole = {
 ```ts
 type PivotRowRole = {
   row: number;
-  kind: "subheading" | "subtotal"; /** 1-based row-field nesting level (1 = outermost). */
+  kind: "subheading" | "subtotal";
+  /** 1-based row-field nesting level (1 = outermost). */
   level: number;
 }
 ```
@@ -474,12 +676,19 @@ row, identified by its 0-based row offset from the top of the pivot's output are
 
 ```ts
 type PivotPageArea = {
-  /** Ref-relative row offset of the first (top) page-field row (`-(rowCount + 1)`). */ firstRow: number; /** Number of rows the page area spans (the grid height). */
-  rowCount: number; /** Number of page-field column-groups (the grid width). */
-  colCount: number; /** Columns between adjacent column-groups' caption cells (Excel uses 3). */
-  colStride: number; /** Ref-relative column offset of the first column-group's caption cells. */
-  labelCol: number; /** Ref-relative column offset of the first column-group's selected-item cells. */
-  valueCol: number; /** Field fill order across the grid: over-then-down when true, else down-then-over (default). */
+  /** Ref-relative row offset of the first (top) page-field row (`-(rowCount + 1)`). */
+  firstRow: number;
+  /** Number of rows the page area spans (the grid height). */
+  rowCount: number;
+  /** Number of page-field column-groups (the grid width). */
+  colCount: number;
+  /** Columns between adjacent column-groups' caption cells (Excel uses 3). */
+  colStride: number;
+  /** Ref-relative column offset of the first column-group's caption cells. */
+  labelCol: number;
+  /** Ref-relative column offset of the first column-group's selected-item cells. */
+  valueCol: number;
+  /** Field fill order across the grid: over-then-down when true, else down-then-over (default). */
   overThenDown: boolean;
 }
 ```
@@ -509,7 +718,11 @@ type PivotLookupError = {
 ### type PivotLookupErrorReason
 
 ```ts
-type PivotLookupErrorReason = "no_cache" | "data_field_not_found" | "unknown_criteria_field" | "ambiguous_match" | "no_match"
+type PivotLookupErrorReason = "no_cache" | "data_field_not_found" | "unknown_criteria_field" | "ambiguous_match" | 
+/** Every criterion names an item its axis shows, but no row or column holds them all. */
+"no_match" | 
+/** A criterion names an item its axis does not show. */
+"unknown_item" | "page_filter_mismatch"
 ```
 
 ### function isPivotLookupError()

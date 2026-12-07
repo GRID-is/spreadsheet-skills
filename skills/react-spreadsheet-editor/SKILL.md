@@ -1,7 +1,7 @@
 ---
 name: react-spreadsheet-editor
 description: Add an editable Excel-like spreadsheet to a React app with @grid-is/spreadsheet-editor and @grid-is/spreadsheet-engine. Users type values and formulas, format cells, fill, paste, insert, delete and move rows and columns, and manage sheets, with an edit event stream for autosave and an imperative controller for selection and focus. Use for "editable spreadsheet component", "Excel-like grid in React", "let users edit a workbook in the browser", "react spreadsheet editor", autosave from edit events, capping grid size, loading spreadsheet fonts, or drag-and-drop an xlsx to edit and download. For read-only display use react-spreadsheet-viewer.
-compatibility: React 18 or later, ESM only, browser rendering. Peer dependency on @grid-is/spreadsheet-engine 17.
+compatibility: React 18 or later, ESM only, browser rendering. Peer dependency on @grid-is/spreadsheet-engine 19.
 ---
 
 # React spreadsheet editor (@grid-is/spreadsheet-editor)
@@ -16,7 +16,7 @@ npm install @grid-is/spreadsheet-editor @grid-is/spreadsheet-engine
 ```
 
 Peer dependencies: `react` and `react-dom` 18 or later, and `@grid-is/spreadsheet-engine`
-(v17). Unlike the engine and the viewer, the editor's bundle is not self-contained.
+(v19). Unlike the engine and the viewer, the editor's bundle is not self-contained.
 
 ## Golden rules
 
@@ -29,7 +29,7 @@ Peer dependencies: `react` and `react-dom` 18 or later, and `@grid-is/spreadshee
    when the event fires. Do not re-apply it. Use events for autosave, dirty state and audit logs.
 5. **User-typed formulas recalculate on their own.** A programmatic formula edit through
    `workbook.editCell` still needs `model.recalculate(ALL_FORMULA_CELLS)`.
-6. **There is no `theme` prop.** The viewer has one; the editor does not in v0.6.
+6. **There is no `theme` prop.** The viewer has one; the editor does not in v0.14.
 7. **References are A1 strings**, single-quoted when the sheet name has spaces.
 
 ## Minimal app
@@ -76,7 +76,7 @@ Start from nothing with `Model.empty("untitled.xlsx")`. Open a dropped file with
 | `onChange` | `(event: EditorEvent) => void` | Every edit, selection and sheet change |
 | `initialSelection` | `string` | A1 reference selected on mount |
 | `size` | `{ maxRows?, maxCols? }` | Caps navigation; 0-based index of the last row and column, so `{ maxRows: 99, maxCols: 25 }` is 100 rows and 26 columns |
-| `controllerRef` | `Ref<SpreadsheetEditorController>` | Imperative handle, see Controller |
+| `controllerRef` | `Ref<SpreadsheetController>` | Imperative handle, see Controller |
 | `autoFocus` | `boolean` | Focus the sheet on mount so the user can type immediately |
 | `fontConfig` | `FontConfig` | Which spreadsheet fonts to load and from where |
 | `showErrorTooltips` | `boolean` | Tooltips on error cells |
@@ -86,7 +86,7 @@ Start from nothing with `Model.empty("untitled.xlsx")`. Open a dropped file with
 
 `onChange` receives a discriminated union. Every event has `type` and `timestamp` (ms since epoch).
 The navigation events, `selection-change` (`selection`) and `sheet-change` (`sheetName`,
-`previousSheetName`), are the same as the viewer's. The edit events in v0.6:
+`previousSheetName`), are the same as the viewer's. The edit events in v0.14:
 
 | `type` | Extra fields |
 |---|---|
@@ -95,18 +95,21 @@ The navigation events, `selection-change` (`selection`) and `sheet-change` (`she
 | `clear-cells` | `sheetName`, `range` |
 | `format-cells` | `sheetName`, `range`, `format` (a JSF `Style`) |
 | `fill` | `sheetName`, `sourceRange`, `targetRange` |
-| `insert-row` | `sheetName`, `row`, `direction` (`"top"` or `"bottom"`) |
-| `insert-column` | `sheetName`, `column`, `direction` (`"left"` or `"right"`) |
-| `delete-rows` | `sheetName`, `startRow`, `count` |
-| `delete-columns` | `sheetName`, `startColumn`, `count` |
-| `insert-cells` | `sheetName`, `range`, `shift` |
-| `delete-cells` | `sheetName`, `range`, `shift` |
+| `insert-row` | `sheetName`, `row` |
+| `insert-column` | `sheetName`, `column` |
+| `delete-rows`, `hide-rows`, `unhide-rows` | `sheetName`, `startRow`, `count` |
+| `delete-columns`, `hide-columns`, `unhide-columns` | `sheetName`, `startColumn`, `count` |
+| `insert-cells` | `sheetName`, `range`, `shift` (`"down"` or `"right"`) |
+| `delete-cells` | `sheetName`, `range`, `shift` (`"up"` or `"left"`) |
 | `move-rows`, `move-columns`, `move-cells` | `sheetName`, `fromRange`, `toRange` |
+| `merge-cells`, `unmerge-cells` | `sheetName`, `range` |
 | `resize-row` | `sheetName`, `row`, `height` |
 | `resize-column` | `sheetName`, `column`, `width` |
-| `add-sheet` | `sheetName` |
-| `delete-sheet` | `sheetName` |
+| `freeze-panes` | `sheetName`, `columns`, `rows` |
+| `unfreeze-panes` | `sheetName` |
+| `add-sheet`, `delete-sheet`, `hide-sheet`, `unhide-sheet` | `sheetName` |
 | `rename-sheet` | `oldName`, `newName` |
+| `set-defined-name`, `remove-defined-name` | `name`, `scope` (optional) |
 
 Exact field types are in `reference/api.md`. Autosave pattern:
 
@@ -133,9 +136,9 @@ For a smaller payload persist `serializeModel(model)` from the engine and restor
 
 ```tsx
 import { useRef } from "react";
-import { SpreadsheetEditor, type SpreadsheetEditorController } from "@grid-is/spreadsheet-editor";
+import { SpreadsheetEditor, type SpreadsheetController } from "@grid-is/spreadsheet-editor";
 
-const controller = useRef<SpreadsheetEditorController>(null);
+const controller = useRef<SpreadsheetController>(null);
 
 <SpreadsheetEditor model={model} controllerRef={controller} />;
 
@@ -217,7 +220,7 @@ users can see it. Assets and the exact rules are in the `grid-branding` skill.
 ## Reference files
 
 - `reference/api.md`: generated from the installed editor's type definitions. `SpreadsheetEditor`,
-  every event interface, `SpreadsheetEditorController`, `SpreadsheetSize`, `FontConfig`.
+  every event interface, `SpreadsheetController`, `SpreadsheetSize`, `FontConfig`.
 
 Docs: <https://docs.grid.is/spreadsheet-editor/>. Loading and saving go through the engine; see the
 `spreadsheet-engine` skill.
@@ -227,8 +230,8 @@ Docs: <https://docs.grid.is/spreadsheet-editor/>. Loading and saving go through 
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-editor@0.6.0`
-- `@grid-is/spreadsheet-engine@17.1.1`
+- `@grid-is/spreadsheet-editor@0.14.0`
+- `@grid-is/spreadsheet-engine@19.1.1`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/spreadsheet-editor` is newer than the version above, read
