@@ -15,6 +15,25 @@ and give you no way to test the result. The engine does, so the pattern is build
 npm install @grid-is/spreadsheet-engine
 ```
 
+## Check for updates first
+
+<!-- generated:update-check -->
+**Run this before writing any code with this skill**, once per session:
+
+```sh
+npm outdated @grid-is/spreadsheet-engine
+```
+
+GRID ships new versions often, and major versions change the API. If the command lists a package,
+the project is behind. Tell the user which version they have and which is latest, and offer to
+upgrade. Don't upgrade without their go-ahead, and upgrade every `@grid-is` package in the project
+together, never one alone, because the viewer, the editor and the tools are each built against a
+matching engine. No output means the project is current or the packages are not installed yet (a
+fresh `npm install` gets the latest). If npm can't be reached, say so in one line and carry on.
+
+This skill can fall behind too. `npx skills update` refreshes it.
+<!-- /generated:update-check -->
+
 ## The pattern
 
 ```js setup

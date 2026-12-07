@@ -9,9 +9,9 @@ Codex plugin whose `skills/` folder holds copies of some of the top-level skills
 - **Check the other skills when you change one.** The skills repeat shared facts: the licence note,
   the attribution requirement, the "Staying current" procedure, the golden rules, package names
   and versions, install commands, the endpoint for licence enquiries. If you change such a fact in
-  one skill, grep for it across `skills/` and update every copy. The catalogue block and version
-  stamps are generated, so do not edit those by hand; edit `scripts/api-reference.config.mjs` and
-  run `npm run sync`.
+  one skill, grep for it across `skills/` and update every copy. The catalogue block, the version
+  stamps and the update check are generated, so do not edit those by hand; edit
+  `scripts/api-reference.config.mjs` or the generator and run `npm run sync`.
 - **Never invent an API.** Every method, prop, tool name or option in a code fence must exist in the
   installed package's type definitions. `npm run lint` checks this. When in doubt, run it against
   the package in `node_modules` before writing it down.
@@ -46,9 +46,11 @@ claude plugin validate plugins/agent-tools     # if the claude CLI is available
 ## Adding a skill
 
 1. Create `skills/<name>/SKILL.md` with `name`, `description` and optionally `compatibility` in the
-   frontmatter, and the two marker blocks every skill carries:
+   frontmatter, and the marker blocks every skill carries:
    `<!-- generated:catalogue -->` / `<!-- /generated:catalogue -->` and, for package skills,
-   `<!-- generated:versions -->` / `<!-- /generated:versions -->`.
+   `<!-- generated:versions -->` / `<!-- /generated:versions -->` followed by
+   `<!-- generated:update-check -->` / `<!-- /generated:update-check -->` under `## Staying current`.
+   Set `runsViaNpx: true` in the catalogue for a skill whose package runs through `npx`.
 2. Add it to `CATALOGUE` in `scripts/api-reference.config.mjs` with a one-line summary and the
    packages it covers, and to a group in `skills.sh.json`.
 3. If it needs generated reference files, add an output to `TARGETS` in the same config.

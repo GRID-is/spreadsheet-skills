@@ -14,6 +14,17 @@ at a time.
 Setup is in the `spreadsheet-mcp` skill. Load the file with `loadWorkbook`, then use the tools
 below.
 
+## Check for updates first
+
+<!-- generated:update-check -->
+If the MCP config pins a version (for example `@grid-is/agent-tools@0.3.3`), compare it once per
+session with `npm view @grid-is/agent-tools version`. If a newer one is out, tell the user and ask
+before changing the pin. If npm can't be reached, say so in one line and carry on.
+
+This skill can fall behind too. `npx skills update` refreshes it, or
+`claude plugin update agent-tools@grid` if it came with the Claude Code plugin.
+<!-- /generated:update-check -->
+
 ## Start with the whole picture
 
 ```

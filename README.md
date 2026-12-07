@@ -114,12 +114,14 @@ changed.
 ```sh
 npm install
 npm run update-packages   # latest @grid-is packages
-npm run sync              # regenerate reference files, catalogue and version stamps
+npm run sync              # regenerate reference files, catalogue, version stamps and update checks
 npm run lint              # identifiers in code fences, frontmatter, em dashes
 ```
 
-Each skill also tells the agent to check the installed package version and to read the package's
-own `.d.ts` or <https://docs.grid.is> when it is newer than the skill.
+Each skill also tells the agent to check npm once per session for newer GRID packages, tell the user
+when the project is behind and ask before upgrading, and to refresh the skill itself with
+`npx skills update`. When the installed package is newer than the skill, the agent reads the
+package's own `.d.ts` or <https://docs.grid.is> instead.
 
 Licence
 -------

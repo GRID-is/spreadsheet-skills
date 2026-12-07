@@ -51,6 +51,17 @@ The server speaks MCP over stdio. `npx` resolves the latest version at launch; p
 Node; `executeOfficeJs` needs the optional `@grid-is/apiary-officejs`. Everything else works out of
 the box.
 
+## Check for updates first
+
+<!-- generated:update-check -->
+If the MCP config pins a version (for example `@grid-is/agent-tools@0.3.3`), compare it once per
+session with `npm view @grid-is/agent-tools version`. If a newer one is out, tell the user and ask
+before changing the pin. If npm can't be reached, say so in one line and carry on.
+
+This skill can fall behind too. `npx skills update` refreshes it, or
+`claude plugin update agent-tools@grid` if it came with the Claude Code plugin.
+<!-- /generated:update-check -->
+
 ## How a session goes
 
 1. `loadWorkbook` (or `createWorkbook` for a new file). It becomes the active workbook; every other

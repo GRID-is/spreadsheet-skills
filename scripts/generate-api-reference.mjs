@@ -400,6 +400,62 @@ function versionsBlock(packages) {
   return ["Written and verified against:", "", ...lines].join("\n");
 }
 
+// Wraps prose at the same width as the hand-written skills.
+function wrap(text, width = 100) {
+  const lines = [];
+  let line = "";
+  // Inline code stays on one line.
+  for (const word of text.match(/`[^`]*`\S*|\S+/g)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.join("\n");
+}
+
+// Tells the agent to look for newer packages on npm and for a newer copy of
+// the skill. The packages ship often and majors change the API, so a project
+// can be behind npm as easily as the skill can be behind the project.
+function updateCheckBlock(skill) {
+  const refresh = skill.runsViaNpx
+    ? "This skill can fall behind too. `npx skills update` refreshes it, or `claude plugin update agent-tools@grid` if it came with the Claude Code plugin."
+    : "This skill can fall behind too. `npx skills update` refreshes it.";
+  if (skill.runsViaNpx) {
+    const [pkg] = skill.packages;
+    return [
+      wrap(
+        `If the MCP config pins a version (for example \`${pkg}@${pkgVersion(pkg)}\`), compare it once per session with ` +
+          `\`npm view ${pkg} version\`. If a newer one is out, tell the user and ask before changing the pin. ` +
+          "If npm can't be reached, say so in one line and carry on.",
+      ),
+      "",
+      wrap(refresh),
+    ].join("\n");
+  }
+  return [
+    "**Run this before writing any code with this skill**, once per session:",
+    "",
+    "```sh",
+    `npm outdated ${skill.packages.join(" ")}`,
+    "```",
+    "",
+    wrap(
+      "GRID ships new versions often, and major versions change the API. If the command lists a package, " +
+        "the project is behind. Tell the user which version they have and which is latest, and offer to " +
+        "upgrade. Don't upgrade without their go-ahead, and upgrade every `@grid-is` package in the project " +
+        "together, never one alone, because the viewer, the editor and the tools are each built against a " +
+        "matching engine. No output means the project is current or the packages are not installed yet (a " +
+        "fresh `npm install` gets the latest). If npm can't be reached, say so in one line and carry on.",
+    ),
+    "",
+    wrap(refresh),
+  ].join("\n");
+}
+
 function updateSkillFiles() {
   const skillsDir = path.join(ROOT, "skills");
   for (const dir of fs.readdirSync(skillsDir)) {
@@ -408,8 +464,12 @@ function updateSkillFiles() {
     const rel = path.relative(ROOT, file);
     const original = fs.readFileSync(file, "utf8");
     let text = replaceBlock(original, "catalogue", catalogueBlock(dir), rel);
-    const pkgs = CATALOGUE.groups.flatMap((g) => g.skills).find((s) => s.name === dir)?.packages ?? [];
-    if (pkgs.length) text = replaceBlock(text, "versions", versionsBlock(pkgs), rel);
+    const skill = CATALOGUE.groups.flatMap((g) => g.skills).find((s) => s.name === dir);
+    const pkgs = skill?.packages ?? [];
+    if (pkgs.length) {
+      text = replaceBlock(text, "versions", versionsBlock(pkgs), rel);
+      text = replaceBlock(text, "update-check", updateCheckBlock(skill), rel);
+    }
     writeFile(rel, text);
   }
 }
