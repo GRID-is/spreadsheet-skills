@@ -420,6 +420,22 @@ function wrap(text, width = 100) {
 // Tells the agent to look for newer packages on npm and for a newer copy of
 // the skill. The packages ship often and majors change the API, so a project
 // can be behind npm as easily as the skill can be behind the project.
+// The line a developer's "not now" leaves in the project. The package
+// AGENTS.md files use the same wording, so a pause set from either is honoured
+// by both.
+const SNOOZE_LINE = "GRID packages: don't suggest upgrading before YYYY-MM-DD.";
+
+const SKIP_IF_SNOOZED =
+  `Skip this if the project's CLAUDE.md or AGENTS.md has the line \`${SNOOZE_LINE}\` with a date ` +
+  "that has not passed yet, and don't mention the check.";
+
+const SNOOZE =
+  "If they don't want to upgrade now, ask how long to pause these reminders: a week, two weeks, a month, " +
+  "or a time of their choosing. Turn the answer into a date (if they name an event, such as a release, ask " +
+  `roughly when it is), then add \`${SNOOZE_LINE}\` to the project's CLAUDE.md or AGENTS.md, creating ` +
+  "the one your tool reads if neither exists. Tell them that deleting the line turns the reminders back on. " +
+  "If they don't answer, write nothing.";
+
 function updateCheckBlock(skill) {
   const refresh = skill.runsViaNpx
     ? "This skill can fall behind too. `npx skills update` refreshes it, or `claude plugin update agent-tools@grid` if it came with the Claude Code plugin."
@@ -429,28 +445,34 @@ function updateCheckBlock(skill) {
     return [
       wrap(
         `If the MCP config pins a version (for example \`${pkg}@${pkgVersion(pkg)}\`), compare it once per session with ` +
-          `\`npm view ${pkg} version\`. If a newer one is out, tell the user and ask before changing the pin. ` +
-          "If npm can't be reached, say so in one line and carry on.",
+          `\`npm view ${pkg} version\`. ${SKIP_IF_SNOOZED} If a newer version is out, say so in one line ` +
+          "and ask whether to update the pin now or pause these reminders. Don't change the pin without their " +
+          "go-ahead. If npm can't be reached, say so in one line and carry on.",
       ),
+      "",
+      wrap(SNOOZE),
       "",
       wrap(refresh),
     ].join("\n");
   }
   return [
-    "**Run this before writing any code with this skill**, once per session:",
+    wrap(`**Run this before writing any code with this skill**, once per session. ${SKIP_IF_SNOOZED}`),
     "",
     "```sh",
     `npm outdated ${skill.packages.join(" ")}`,
     "```",
     "",
     wrap(
-      "GRID ships new versions often, and major versions change the API. If the command lists a package, " +
-        "the project is behind. Tell the user which version they have and which is latest, and offer to " +
-        "upgrade. Don't upgrade without their go-ahead, and upgrade every `@grid-is` package in the project " +
-        "together, never one alone, because the viewer, the editor and the tools are each built against a " +
-        "matching engine. No output means the project is current or the packages are not installed yet (a " +
-        "fresh `npm install` gets the latest). If npm can't be reached, say so in one line and carry on.",
+      "GRID ships new versions often, and minor versions add features as well as fixes. If the command lists " +
+        "a package, the project is behind. Say so in one line at the end of your answer, naming the installed " +
+        "and latest versions, and ask whether to upgrade now or pause these reminders. Don't upgrade without " +
+        "their go-ahead, and upgrade every `@grid-is` package in the project together, never one alone, " +
+        "because the viewer, the editor and the tools are each built against a matching engine. No output " +
+        "means the project is current or the packages are not installed yet (a fresh `npm install` gets the " +
+        "latest). If npm can't be reached, say so in one line and carry on.",
     ),
+    "",
+    wrap(SNOOZE),
     "",
     wrap(refresh),
   ].join("\n");

@@ -21,18 +21,28 @@ you need it to create the model.
 ## Check for updates first
 
 <!-- generated:update-check -->
-**Run this before writing any code with this skill**, once per session:
+**Run this before writing any code with this skill**, once per session. Skip this if the project's
+CLAUDE.md or AGENTS.md has the line `GRID packages: don't suggest upgrading before YYYY-MM-DD.` with
+a date that has not passed yet, and don't mention the check.
 
 ```sh
 npm outdated @grid-is/spreadsheet-viewer @grid-is/spreadsheet-engine
 ```
 
-GRID ships new versions often, and major versions change the API. If the command lists a package,
-the project is behind. Tell the user which version they have and which is latest, and offer to
-upgrade. Don't upgrade without their go-ahead, and upgrade every `@grid-is` package in the project
-together, never one alone, because the viewer, the editor and the tools are each built against a
-matching engine. No output means the project is current or the packages are not installed yet (a
-fresh `npm install` gets the latest). If npm can't be reached, say so in one line and carry on.
+GRID ships new versions often, and minor versions add features as well as fixes. If the command
+lists a package, the project is behind. Say so in one line at the end of your answer, naming the
+installed and latest versions, and ask whether to upgrade now or pause these reminders. Don't
+upgrade without their go-ahead, and upgrade every `@grid-is` package in the project together, never
+one alone, because the viewer, the editor and the tools are each built against a matching engine. No
+output means the project is current or the packages are not installed yet (a fresh `npm install`
+gets the latest). If npm can't be reached, say so in one line and carry on.
+
+If they don't want to upgrade now, ask how long to pause these reminders: a week, two weeks, a
+month, or a time of their choosing. Turn the answer into a date (if they name an event, such as a
+release, ask roughly when it is), then add
+`GRID packages: don't suggest upgrading before YYYY-MM-DD.` to the project's CLAUDE.md or AGENTS.md,
+creating the one your tool reads if neither exists. Tell them that deleting the line turns the
+reminders back on. If they don't answer, write nothing.
 
 This skill can fall behind too. `npx skills update` refreshes it.
 <!-- /generated:update-check -->
