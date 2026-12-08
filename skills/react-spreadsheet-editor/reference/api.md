@@ -2,7 +2,7 @@
 
 # @grid-is/spreadsheet-editor API
 
-Generated from `@grid-is/spreadsheet-editor@0.6.0` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-editor/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-editor@0.14.0` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-editor/dist/index.d.ts` instead; it is the source of truth.
 
 ### function SpreadsheetEditor()
 
@@ -143,7 +143,7 @@ timestamp: number
 ### type EditorEvent
 
 ```ts
-type EditorEvent = ViewerEvent | WriteCellEvent | PasteEvent | ClearCellsEvent | FormatCellsEvent | FillEvent | InsertRowEvent | InsertColumnEvent | DeleteRowsEvent | DeleteColumnsEvent | DeleteCellsEvent | InsertCellsEvent | MoveRowsEvent | MoveColumnsEvent | MoveCellsEvent | ResizeRowEvent | ResizeColumnEvent | AddSheetEvent | DeleteSheetEvent | RenameSheetEvent
+type EditorEvent = ViewerEvent | WriteCellEvent | PasteEvent | ClearCellsEvent | FormatCellsEvent | FillEvent | InsertRowEvent | InsertColumnEvent | DeleteRowsEvent | DeleteColumnsEvent | DeleteCellsEvent | InsertCellsEvent | MoveRowsEvent | MoveColumnsEvent | MoveCellsEvent | ResizeRowEvent | ResizeColumnEvent | HideRowsEvent | HideColumnsEvent | UnhideRowsEvent | UnhideColumnsEvent | AddSheetEvent | DeleteSheetEvent | RenameSheetEvent | HideSheetEvent | UnhideSheetEvent | MergeCellsEvent | UnmergeCellsEvent | SetDefinedNameEvent | RemoveDefinedNameEvent | FreezePanesEvent | UnfreezePanesEvent
 ```
 
 Union of all events emitted by the editor via the `onChange` callback.
@@ -234,6 +234,122 @@ format: Style
 timestamp: number
 ```
 
+## interface FreezePanesEvent
+
+### type
+
+```ts
+type: "freeze-panes"
+```
+
+### sheetName
+
+```ts
+sheetName: string
+```
+
+### columns
+
+```ts
+columns: number
+```
+
+### rows
+
+```ts
+rows: number
+```
+
+### timestamp
+
+```ts
+timestamp: number
+```
+
+## interface HideColumnsEvent
+
+### type
+
+```ts
+type: "hide-columns"
+```
+
+### sheetName
+
+```ts
+sheetName: string
+```
+
+### startColumn
+
+```ts
+startColumn: string
+```
+
+### count
+
+```ts
+count: number
+```
+
+### timestamp
+
+```ts
+timestamp: number
+```
+
+## interface HideRowsEvent
+
+### type
+
+```ts
+type: "hide-rows"
+```
+
+### sheetName
+
+```ts
+sheetName: string
+```
+
+### startRow
+
+```ts
+startRow: number
+```
+
+### count
+
+```ts
+count: number
+```
+
+### timestamp
+
+```ts
+timestamp: number
+```
+
+## interface HideSheetEvent
+
+### type
+
+```ts
+type: "hide-sheet"
+```
+
+### sheetName
+
+```ts
+sheetName: string
+```
+
+### timestamp
+
+```ts
+timestamp: number
+```
+
 ## interface InsertColumnEvent
 
 ### type
@@ -252,12 +368,6 @@ sheetName: string
 
 ```ts
 column: string
-```
-
-### direction
-
-```ts
-direction: "left" | "right"
 ```
 
 ### timestamp
@@ -284,12 +394,6 @@ sheetName: string
 
 ```ts
 row: number
-```
-
-### direction
-
-```ts
-direction: "top" | "bottom"
 ```
 
 ### timestamp
@@ -428,6 +532,34 @@ range: string
 timestamp: number
 ```
 
+## interface RemoveDefinedNameEvent
+
+A defined name was removed. A `scope` left out is the workbook.
+
+### type
+
+```ts
+type: "remove-defined-name"
+```
+
+### name
+
+```ts
+name: string
+```
+
+### scope
+
+```ts
+scope?: string
+```
+
+### timestamp
+
+```ts
+timestamp: number
+```
+
 ## interface RenameSheetEvent
 
 ### type
@@ -544,6 +676,34 @@ timestamp: number
 
 Unix-epoch millisecond timestamp of when the change occurred.
 
+## interface SetDefinedNameEvent
+
+A defined name was added or given a new formula. A `scope` left out is the workbook.
+
+### type
+
+```ts
+type: "set-defined-name"
+```
+
+### name
+
+```ts
+name: string
+```
+
+### scope
+
+```ts
+scope?: string
+```
+
+### timestamp
+
+```ts
+timestamp: number
+```
+
 ## interface SheetChangeEvent
 
 Fired when the user switches to a different sheet.
@@ -578,7 +738,7 @@ timestamp: number
 
 Unix-epoch millisecond timestamp of when the change occurred.
 
-## interface SpreadsheetEditorController
+## interface SpreadsheetController
 
 ### focus
 
@@ -586,17 +746,31 @@ Unix-epoch millisecond timestamp of when the change occurred.
 focus: (ref?: string) => void
 ```
 
+Puts the keyboard cursor in the sheet.
+
 ### highlightRefs
 
 ```ts
 highlightRefs: (refs: string[], timeInMs?: number) => void
 ```
 
+Briefly highlights cells.
+
+### overlays
+
+```ts
+overlays: SpreadsheetOverlays
+```
+
+Host UI placed on top of cells.
+
 ### selectCells
 
 ```ts
-selectCells: (ref: string) => void
+selectCells: (ref: string, reveal?: "minimal" | "center") => void
 ```
+
+Selects cells and brings them into view, with the least scrolling unless told to center.
 
 ### selectSheet
 
@@ -604,12 +778,76 @@ selectCells: (ref: string) => void
 selectSheet: (sheetName: string) => void
 ```
 
+Opens a sheet.
+
 ### type SpreadsheetModel
 
 ```ts
 type SpreadsheetModel = {
   getWorkbook: (name?: string | null) => SpreadsheetWorkbook | undefined | null;
 }
+```
+
+## interface SpreadsheetOverlay
+
+Host UI placed on top of cells.
+
+### target
+
+```ts
+target: string
+```
+
+A1 reference to the cells it covers.
+
+### element
+
+```ts
+element: HTMLElement
+```
+
+### interactive
+
+```ts
+interactive?: boolean
+```
+
+Receives pointer events instead of the cells under it.
+
+## interface SpreadsheetOverlays
+
+### add
+
+```ts
+add: (overlay: SpreadsheetOverlay) => string
+```
+
+Returns the id that `update` and `remove` take.
+
+### update
+
+```ts
+update: (id: string, patch: Partial<SpreadsheetOverlay>) => void
+```
+
+### remove
+
+```ts
+remove: (id: string) => void
+```
+
+### all
+
+```ts
+all: () => Array<SpreadsheetOverlay & {
+    id: string;
+  }>
+```
+
+### clear
+
+```ts
+clear: () => void
 ```
 
 ## interface SpreadsheetSize
@@ -645,6 +883,110 @@ maxCols?: number
 type SpreadsheetWorkbook = Workbook & {
   getSheets: () => WorkSheet[];
 }
+```
+
+## interface UnfreezePanesEvent
+
+### type
+
+```ts
+type: "unfreeze-panes"
+```
+
+### sheetName
+
+```ts
+sheetName: string
+```
+
+### timestamp
+
+```ts
+timestamp: number
+```
+
+## interface UnhideColumnsEvent
+
+### type
+
+```ts
+type: "unhide-columns"
+```
+
+### sheetName
+
+```ts
+sheetName: string
+```
+
+### startColumn
+
+```ts
+startColumn: string
+```
+
+### count
+
+```ts
+count: number
+```
+
+### timestamp
+
+```ts
+timestamp: number
+```
+
+## interface UnhideRowsEvent
+
+### type
+
+```ts
+type: "unhide-rows"
+```
+
+### sheetName
+
+```ts
+sheetName: string
+```
+
+### startRow
+
+```ts
+startRow: number
+```
+
+### count
+
+```ts
+count: number
+```
+
+### timestamp
+
+```ts
+timestamp: number
+```
+
+## interface UnhideSheetEvent
+
+### type
+
+```ts
+type: "unhide-sheet"
+```
+
+### sheetName
+
+```ts
+sheetName: string
+```
+
+### timestamp
+
+```ts
+timestamp: number
 ```
 
 ### type ViewerEvent

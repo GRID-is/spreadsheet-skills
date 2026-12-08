@@ -2,7 +2,7 @@
 
 # Formula parsing, function catalogue and modes
 
-Generated from `@grid-is/spreadsheet-engine@17.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 Introspection over the formula language: the catalogue of supported worksheet functions, the parser, volatile functions, the Excel and Google Sheets modes, and the reference-rewriting helpers.
 
@@ -178,7 +178,8 @@ import the waspiary module which is the actual implementation. The returned
 function is synchronous.
 
 The returned function throws `FormulaSyntaxError` if the given `formula` is
-not parseable to begin with.
+not parseable to begin with, and `RewriteRefusedError` if the new name
+cannot be written into a reference.
 
 ### const getReplaceTableReferencesFn
 
@@ -198,7 +199,8 @@ import the waspiary module which is the actual implementation. The returned
 function is synchronous.
 
 The returned function throws `FormulaSyntaxError` if the given `formula` is
-not parseable to begin with.
+not parseable to begin with, and `RewriteRefusedError` if the new name
+cannot be written into a reference.
 
 ### const getReplaceWorkbookFn
 
@@ -219,7 +221,8 @@ import the waspiary module which is the actual implementation. The returned
 function is synchronous.
 
 The returned function throws `FormulaSyntaxError` if the given `formula` is
-not parseable to begin with.
+not parseable to begin with, and `RewriteRefusedError` if the new name
+cannot be written into a reference.
 
 ### type ReplaceSheetReferencesFn
 

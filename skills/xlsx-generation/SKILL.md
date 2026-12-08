@@ -63,7 +63,7 @@ URL.revokeObjectURL(url);
 ```
 
 On a server that returns the file over HTTP, `toXLSX("nodebuffer")` gives a Buffer for the response
-body. `toXLSX(type, { compressionLevel: 0 })` trades size for speed on large files.
+body.
 
 ## Building the structure
 
@@ -146,7 +146,7 @@ check.readValue("=D5");                       // 5.35, from the cached value
 
 - `reference/workbook.md`: generated from the installed engine's type definitions. `Workbook` and
   `WorkSheet`: `editCell`, `fill`, `insertRows`, `mergeCells`, `setDefinedName`, `toXLSX`,
-  `toXLSXFile`, `ToXLSXOptions`, and the rest.
+  `toXLSXFile`, and the rest.
 
 For loading existing files, reading, what-if and everything else on `Model`, see the
 `spreadsheet-engine` skill.
@@ -156,7 +156,7 @@ For loading existing files, reading, what-if and everything else on `Model`, see
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-engine@17.1.1`
+- `@grid-is/spreadsheet-engine@19.1.1`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/spreadsheet-engine` is newer than the version above, grep

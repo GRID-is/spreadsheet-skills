@@ -81,6 +81,7 @@ skip building the dependency graph.
 | `showErrorTooltips` | `boolean` | Tooltip on cells holding `#DIV/0!`, `#REF!` and other errors. Default `false` |
 | `showFormulaReferencesOnCellSelection` | `boolean` | Highlight the ranges a selected formula reads. Default `false` |
 | `fontConfig` | object | Where spreadsheet fonts are loaded from; same shape as the editor's `FontConfig` |
+| `controllerRef` | `Ref<SpreadsheetViewerController>` | Imperative handle for moving the selection after mount |
 
 Exact types are in `reference/api.md`, generated from the installed package.
 
@@ -124,9 +125,19 @@ The viewer renders the live model. Writing through the engine updates the grid:
 model.write("Assumptions!B2", 0.05);                 // recalculates dependents, viewer repaints
 ```
 
-To jump the selection after mount, remount with a new `initialSelection` or keep the selection in
-your own state and render a keyed viewer. The editor package has an imperative controller for this;
-the viewer does not.
+To move the selection after mount, pass a `controllerRef`:
+
+```tsx
+import { useRef } from "react";
+import { SpreadsheetViewer, type SpreadsheetViewerController } from "@grid-is/spreadsheet-viewer";
+
+const controller = useRef<SpreadsheetViewerController>(null);
+
+<SpreadsheetViewer model={model} controllerRef={controller} />;
+
+controller.current?.selectSheet("Forecast");
+controller.current?.selectCells("Sheet2!B2:D5");
+```
 
 ## Theming
 
@@ -183,8 +194,8 @@ Docs: <https://docs.grid.is/spreadsheet-viewer/>.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-viewer@3.1.1`
-- `@grid-is/spreadsheet-engine@17.1.1`
+- `@grid-is/spreadsheet-viewer@4.0.0`
+- `@grid-is/spreadsheet-engine@19.1.1`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/spreadsheet-viewer` is newer than the version above, read

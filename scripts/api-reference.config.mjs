@@ -59,7 +59,6 @@ const engineWorkbook = {
     "FILL_TYPES",
     "SortKey",
     "SortOptions",
-    "ToXLSXOptions",
     "XLSXOutputType",
     "Dimension",
     "ColumnInfo",

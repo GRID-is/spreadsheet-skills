@@ -30,7 +30,7 @@ and are the source of truth. If a method is not in there, it does not exist.
    `model.write("B2", 42)`, and `editCell` takes the formula text without it, as in `{ f: "SUM(B1:B4)" }`.
    The engine stores `f` exactly as given, so a leading `=` shows up doubled in the editor's formula
    bar until an .xlsx round trip strips it. Read methods accept any formula, not only references.
-4. **Writes are permanent.** There is no `reset()` or `writes()` in v17. To try something and revert,
+4. **Writes are permanent.** There is no `reset()` or `writes()` in v19. To try something and revert,
    capture `ValueSnapshot.capture(model)` first and call `snapshot.applyTo(model)` after.
 5. **`fromXLSXFile` and `toXLSXFile` are Node only.** In the browser use `Model.fromXLSX(arrayBuffer,
    filename)` and `workbook.toXLSX("arraybuffer")`.
@@ -110,7 +110,7 @@ Everything below is on `Model` or `Workbook` unless noted. Full signatures and J
 | Threaded comments and legacy notes | `wb.comments.add(sheet, { ref, text, person: { name } })`, `wb.notes.add(sheet, { ref, text, author })`, `getByCell`, `update`, `delete` |
 | Theme colours and fonts | `wb.theme` (ThemeManager) |
 | Frozen panes, active sheet, selection | `wb.views` (ViewManager) and `WorkbookView` |
-| Export .xlsx | `wb.toXLSXFile(path)` (Node), `wb.toXLSX("arraybuffer")` or `("nodebuffer")`, `{ compressionLevel }` |
+| Export .xlsx | `wb.toXLSXFile(path)` (Node), `wb.toXLSX("arraybuffer")` or `("nodebuffer")` |
 | Export JSON | `wb.toJSF()`, `wb.toCSF()` |
 | Persist a whole model quickly | `serializeModel(model)` and `deserializeModel(buffer)` |
 | Detect errors | `value instanceof FormulaError`, compare with `ERROR_DIV0`, `ERROR_REF`, ...; `model.errors` for model-level `ModelError`s |
@@ -121,8 +121,7 @@ Everything below is on `Model` or `Workbook` unless noted. Full signatures and J
 | Circular references | `model.iterativeCalculationSettings()`, load option `iterativeCalculation` |
 | Model statistics | `model.meta` (cell count, graph nodes and edges, sources) |
 
-Deprecated aliases with lower-case xlsx (`fromXlsxFile`, `toXlsx`, `toJsf`, `writeCellData`,
-`analyzeFormula`) still exist. Use the current names above.
+Deprecated aliases (`fromXlsxFile`, `toJsf`, `writeCellData`) still exist. Use the current names above.
 
 ## Recipes
 
@@ -214,7 +213,7 @@ The engine implements both function sets. An .xlsx file loads in the mode matchi
 application; `Model.empty` always gives GRID's own mode and takes no options. To pin a mode, pass
 `{ mode: MODE_EXCEL }` or `{ mode: MODE_GOOGLE }` to a loader or to `addWorkbook`; to start blank in
 Excel mode, use `Model.fromJSF` with a one-sheet JSF and the option. `functionSignatures(mode)` lists
-what each mode supports; v17.1 reports 467 functions for Excel and 500 for Google Sheets, including
+what each mode supports; v19.1 reports 513 functions for Excel and 512 for Google Sheets, including
 `XLOOKUP`, `LET`, `LAMBDA` and `ARRAYFORMULA`.
 
 ## Companion packages
@@ -246,7 +245,7 @@ name to get its exact signature and JSDoc.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-engine@17.1.1`
+- `@grid-is/spreadsheet-engine@19.1.1`
 <!-- /generated:versions -->
 
 The engine is under continuous development. Before relying on a method:
