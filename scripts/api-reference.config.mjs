@@ -448,11 +448,15 @@ export const CATALOGUE = {
           name: "spreadsheet-mcp",
           summary: "Load, inspect, edit and recalculate .xlsx files from Claude Code, Cursor or any MCP client.",
           packages: [AGENT_TOOLS],
+          // Runs through npx rather than from node_modules.
+          runsViaNpx: true,
         },
         {
           name: "excel-formula-debugging",
           summary: "Trace #REF!, #DIV/0!, #VALUE! and wrong results through precedents and dependents.",
           packages: [AGENT_TOOLS],
+          // Runs through npx rather than from node_modules.
+          runsViaNpx: true,
         },
         {
           name: "spreadsheet-agent-tools",

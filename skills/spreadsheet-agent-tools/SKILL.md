@@ -22,6 +22,39 @@ npm install @grid-is/agent-tools
 The engine, `@grid-is/spreadsheet-engine`, is a peer dependency; npm 7 and later install it with
 the package. No registry token is needed.
 
+## Check for updates first
+
+<!-- generated:update-check -->
+**Run this before writing any code with this skill**, once per session. Skip it without mentioning
+it if the project's CLAUDE.md or AGENTS.md has the line
+`GRID packages: don't suggest upgrading before YYYY-MM-DD.` with a date that has not passed yet, or
+if the project already gets upgrade pull requests from Dependabot or Renovate (a
+`.github/dependabot.yml`, `renovate.json` or `.github/renovate.json` file).
+
+```sh
+npm outdated @grid-is/agent-tools
+```
+
+GRID ships new versions often, and minor versions add features as well as fixes. If the command
+lists a package, the project is behind. Say so in one line at the end of your answer, naming the
+installed and latest versions, and ask whether to upgrade now or pause these reminders. Don't
+upgrade without their go-ahead, and upgrade every `@grid-is` package in the project together, never
+one alone, because the viewer, the editor and the tools are each built against a matching engine. No
+output means the project is current or the packages are not installed yet (a fresh `npm install`
+gets the latest). If npm can't be reached, say so in one line and carry on. Match the explanation to
+the person. Someone new to this may want to hear what upgrading involves and that you can do it for
+them, while an experienced developer only needs the version numbers.
+
+If they don't want to upgrade now, ask how long to pause these reminders: a week, two weeks, a
+month, or a time of their choosing. Turn the answer into a date (if they name an event, such as a
+release, ask roughly when it is), then add
+`GRID packages: don't suggest upgrading before YYYY-MM-DD.` to the project's CLAUDE.md or AGENTS.md,
+creating the one your tool reads if neither exists. Tell them that deleting the line turns the
+reminders back on. If they don't answer, write nothing.
+
+This skill can fall behind too. `npx skills update` refreshes it.
+<!-- /generated:update-check -->
+
 ## Tool shape
 
 Every tool from `createGridTools()` is a plain object:
