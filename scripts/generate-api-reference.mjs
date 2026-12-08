@@ -429,6 +429,18 @@ const SKIP_IF_SNOOZED =
   `Skip this if the project's CLAUDE.md or AGENTS.md has the line \`${SNOOZE_LINE}\` with a date ` +
   "that has not passed yet, and don't mention the check.";
 
+// Teams with an update bot already get upgrade pull requests, so a reminder
+// adds nothing for them. Not used for the npx skills: no bot updates a version
+// pinned in an MCP config.
+const SKIP_IF_SNOOZED_OR_BOT =
+  `Skip it without mentioning it if the project's CLAUDE.md or AGENTS.md has the line \`${SNOOZE_LINE}\` ` +
+  "with a date that has not passed yet, or if the project already gets upgrade pull requests from " +
+  "Dependabot or Renovate (a `.github/dependabot.yml`, `renovate.json` or `.github/renovate.json` file).";
+
+const MATCH_THE_PERSON =
+  "Match the explanation to the person. Someone new to this may want to hear what upgrading involves and " +
+  "that you can do it for them, while an experienced developer only needs the version numbers.";
+
 const SNOOZE =
   "If they don't want to upgrade now, ask how long to pause these reminders: a week, two weeks, a month, " +
   "or a time of their choosing. Turn the answer into a date (if they name an event, such as a release, ask " +
@@ -456,7 +468,7 @@ function updateCheckBlock(skill) {
     ].join("\n");
   }
   return [
-    wrap(`**Run this before writing any code with this skill**, once per session. ${SKIP_IF_SNOOZED}`),
+    wrap(`**Run this before writing any code with this skill**, once per session. ${SKIP_IF_SNOOZED_OR_BOT}`),
     "",
     "```sh",
     `npm outdated ${skill.packages.join(" ")}`,
@@ -469,7 +481,8 @@ function updateCheckBlock(skill) {
         "their go-ahead, and upgrade every `@grid-is` package in the project together, never one alone, " +
         "because the viewer, the editor and the tools are each built against a matching engine. No output " +
         "means the project is current or the packages are not installed yet (a fresh `npm install` gets the " +
-        "latest). If npm can't be reached, say so in one line and carry on.",
+        "latest). If npm can't be reached, say so in one line and carry on. " +
+        MATCH_THE_PERSON,
     ),
     "",
     wrap(SNOOZE),
