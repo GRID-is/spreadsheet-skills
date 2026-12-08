@@ -2,7 +2,7 @@
 
 # Dependency graph vertices
 
-Generated from `@grid-is/spreadsheet-engine@17.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 Identifiers for cells, names and ranges in the dependency graph, and the conversions between them and references.
 
@@ -508,5 +508,6 @@ scope, and takes that sheet's scope if it owns the name.
 - `model`: the model to resolve names in
 - `reference`: the reference to convert
 - `allowNewName`: true to return a vertex for a name that no workbook defines, rather
-than throw; for creating a defined name
+than throw; for creating or editing a defined name. A reference with a workbook or sheet
+prefix then finds only a name stored exactly as written, with or without `_xlnm.`
 

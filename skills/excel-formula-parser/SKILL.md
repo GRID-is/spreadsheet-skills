@@ -56,15 +56,15 @@ const excel = functionSignatures(MODE_EXCEL);       // { SUM: [...], XLOOKUP: [.
 const google = functionSignatures(MODE_GOOGLE);
 const all = functionSignatures();                   // every function in any mode
 
-Object.keys(excel).length;                          // 467 in v17.1
-Object.keys(google).length;                         // 500 in v17.1
+Object.keys(excel).length;                          // 513 in v19.1
+Object.keys(google).length;                         // 512 in v19.1
 
 if (!("QUERY" in google) || "QUERY" in excel) throw new Error("QUERY is Google Sheets only");
 if (!("XLOOKUP" in excel && "LET" in excel && "LAMBDA" in excel)) throw new Error("Missing function");
 ```
 
 The result is an object keyed by upper-case function name. Each value is an array of signature
-records; in the evaluation build of v17.1 each record carries the `mode` bit the signature applies
+records; in the evaluation build of v19.1 each record carries the `mode` bit the signature applies
 to, and no argument metadata. Use the keys for autocomplete and for "is this function supported"
 checks. Do not assume argument descriptions are present without checking the installed version.
 
@@ -84,9 +84,9 @@ parseFormula('=IF(A1>1,SUM(B1:B3),"x")');
 // }
 ```
 
-`parseFormula` is `null` until `Model.preconditions` resolves. Node shapes seen in v17.1: `call`
-with `args`, `binop` with `args`, `cell`, `range` (two cell endpoints), and literals as plain
-values. Walk the tree to collect referenced cells, called functions, or to render syntax
+`parseFormula` is `null` until `Model.preconditions` resolves. Node shapes seen in v19.1: `call`
+with `args`, `binop` with `args`, `cell`, `range` (two cell endpoints), `prefixed` with `sheet` for
+a sheet-qualified reference, and literals as plain values. Walk the tree to collect referenced cells, called functions, or to render syntax
 highlighting. A syntax error throws.
 
 ## Validate before writing
@@ -112,8 +112,7 @@ if (ok.status !== "ok" || bad.status !== "has_problems" || broken.status !== "un
 ```
 
 Pass `{ sheetName }` to resolve unqualified references against a sheet other than the first. The
-`formula` field in an `ok` result is the normalised formula to store. `analyzeFormula` is the
-deprecated name for the same call.
+`formula` field in an `ok` result is the normalised formula to store.
 
 ## Evaluate without writing
 
@@ -211,7 +210,7 @@ For loading workbooks and everything else on `Model`, see the `spreadsheet-engin
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-engine@17.1.1`
+- `@grid-is/spreadsheet-engine@19.1.1`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/spreadsheet-engine` is newer than the version above, grep

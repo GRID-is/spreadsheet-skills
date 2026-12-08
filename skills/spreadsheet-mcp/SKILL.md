@@ -47,7 +47,7 @@ Cursor (`.cursor/mcp.json` in the project, or the global one) and Claude Desktop
 ```
 
 The server speaks MCP over stdio. `npx` resolves the latest version at launch; pin one with
-`@grid-is/agent-tools@0.3.0` in `args`. `captureRange` renders PNGs and needs `skia-canvas` in
+`@grid-is/agent-tools@0.7.0` in `args`. `captureRange` renders PNGs and needs `skia-canvas` in
 Node; `executeOfficeJs` needs the optional `@grid-is/apiary-officejs`. Everything else works out of
 the box.
 
@@ -152,7 +152,7 @@ instead of an MCP client, see the `spreadsheet-agent-tools` skill.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/agent-tools@0.3.3`
+- `@grid-is/agent-tools@0.7.0`
 <!-- /generated:versions -->
 
 `npx` fetches the latest server, so the tool list may be newer than this skill. The server's own

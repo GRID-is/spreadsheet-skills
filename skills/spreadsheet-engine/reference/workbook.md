@@ -2,14 +2,15 @@
 
 # Workbook and WorkSheet: formulas, structure, export
 
-Generated from `@grid-is/spreadsheet-engine@17.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 Formula edits, sheet management, row and column operations, fill, sort, merges, defined names, and XLSX export live on `Workbook`. `WorkSheet` gives per-sheet bounds and cell iteration.
 
 ## class Workbook extends emitter implements EvaluationContext
 
 Individual workbook within a model. Contains Sheets which contain Cells.
-Has its own dependency graph, so there are no dependencies between workbooks.
+Shares the model's dependency graph with the model's other workbooks, so its formulas can
+depend on their cells and names.
 
 ### ready
 
@@ -140,8 +141,10 @@ cloud_connection: CloudConnection | null
 ### charts
 
 ```ts
-charts: ChartCSF[]
+charts: Record<string, Chart>
 ```
+
+The workbook's charts, keyed by the `chartId` that the drawings hosting them use.
 
 ### defect
 
@@ -176,16 +179,22 @@ JSF/CSF and is emitted to xlsx as the `calcPr calcMode` attribute.
 - `'auto'` (default): formulas recalculate on every change.
 - `'autoNoTable'`: same as `'auto'`, but data-table anchor cells are
   deferred. Setting this triggers {@link Model.deferDataTables}.
-- `'manual'`: informational. Apiary's engine still recalculates on
-  writes; the value is preserved for round-trip and consumed by callers
-  (e.g. the Office.js compatibility layer) that gate recalc themselves.
+- `'manual'`: `recalcVolatiles`, `recalcUncached` and `recalcAll`
+  default to `false` on load, so this workbook's saved values stand and
+  formula cells with no saved value stay uncomputed, holding an empty
+  string, as in Excel.
+  Apiary's engine still recalculates on writes; the value is preserved
+  for round-trip and consumed by callers (e.g. the Office.js
+  compatibility layer) that gate recalc themselves.
 
 The setter drives {@link Model.deferDataTables} in both directions ---
 assigning any value other than `'autoNoTable'` resets `deferDataTables`
 to `false`. This differs from the one-directional attach-time behavior
 documented on {@link Model.deferDataTables}: an explicit `calcMode`
 assignment is a deliberate caller intent, so the side effect tracks the
-new mode faithfully.
+new mode faithfully. Assigning `'auto'` thus recomputes at once any data
+tables left stale while deferred; assigning `'manual'` leaves them for
+the next recalculation.
 
 ### Workbook.fromJSF()
 
@@ -232,6 +241,8 @@ Create a Workbook from an XLSX file path.
 
 This is a convenience method that wraps `@borgar/xlsx-convert` to load XLSX files
 directly into a Workbook without requiring users to manually import the conversion library.
+Features of the file that the converter recognised but did not carry over are listed in
+the workbook's `unsupportedFeatures`.
 
 Note: This creates only the main workbook. External references in the XLSX file are not
 automatically added to the model. Use {@link Model.addWorkbookFromXLSXFile} to also add externals.
@@ -258,6 +269,8 @@ Create a Workbook from XLSX binary data.
 
 This is a convenience method that wraps `@borgar/xlsx-convert` to load XLSX data
 directly into a Workbook without requiring users to manually import the conversion library.
+Features of the file that the converter recognised but did not carry over are listed in
+the workbook's `unsupportedFeatures`.
 
 Note: This creates only the main workbook. External references in the XLSX file are not
 automatically added to the model. Use {@link Model.addWorkbookFromXLSX} to also add externals.
@@ -303,6 +316,12 @@ Like {@link getSheet}, but throws if the sheet does not exist.
 getGlobal(name: string): DefinedName | FormulaError
 ```
 
+- `name`: the name of a workbook-scoped defined name, matched case-insensitively
+
+Returns: the defined name that a reference to `name` reads, which for a name without the
+`_xlnm.` prefix is the one stored with the prefix, if there is one; or a #NAME? error if the
+workbook scope has neither
+
 ### getSheetByIndex()
 
 ```ts
@@ -329,8 +348,10 @@ getSheetIndex(sheetName?: string): number | null
 
 Get the order index of a sheet with the given name.
 
-- `sheetName`: the name of the sheet whose index should be returned. It
-will be matched case-insensitively.
+- `sheetName`: the name of the sheet whose index should be returned. It is matched under
+{@link sheetNameKey}, as Excel finds a sheet: `λογοσ` finds `λογος`, but `Ｔerritory` does
+not find `Territory`. Where several sheets match, the one of exactly that name is found,
+else the first in sheet order.
 
 Returns: The index of the sheet with the given name, or null if no sheet
 with that name exists, or 0 if no/empty name was given.
@@ -391,6 +412,17 @@ Move a sheet to a new position in the workbook.
 
 - `sheetName`: the name of the sheet to move (matched case-insensitively)
 - `newIndex`: the target zero-based position
+
+### setSheetHidden()
+
+```ts
+setSheetHidden(sheetName: string, hidden: 0 | 1 | 2): void
+```
+
+Show a sheet, hide it, or make it very hidden.
+
+- `sheetName`: the name of the sheet (matched case-insensitively)
+- `hidden`: 0 for visible, 1 for hidden, 2 for very hidden
 
 ### copySheet()
 
@@ -503,20 +535,62 @@ is stored in the cell object.
 If `cellData` has an `.f` property (whether null or not), the workbook's dependency graph is
 updated to remove dependencies of the old formula (if any) and add those of the new (if any).
 
+To edit several cells all or nothing, use {@link editCells}.
+
 Precondition: formula parser has finished importing (`formulaParserReady` has resolved).
 
 - `cellRef`: the cell to edit, as a `Reference` or a string representing
 one. If this indicates a range, the top-left cell of that range is
 edited. May also be a name reference (defined name).
-- `cellData`: object with attributes to write to the cell
+- `cellData`: object with attributes to write to the cell. A `dt` property (JSF data-table
+metadata) makes the edited cell the anchor of a what-if data table over `dt.ref`, replacing
+what is there; the next recalculation fills it. `dt: null` removes the table anchored there.
 
 Returns: the existing or new `Cell` instance.
+
+### editCells()
+
+```ts
+editCells(edits: ReadonlyArray<readonly [
+    string | Reference,
+    Omit<CellData, "dt">
+  ]>): Cell[]
+```
+
+Like {@link editCell}, but for several cells at once and all or nothing: an edit that
+`editCell` would refuse leaves the workbook unchanged and throws `editCell`'s error. Edits
+are applied in the order given, so a cell edited more than once holds the last edit. Defined
+names and what-if data tables (`dt`) are not accepted here; edit those with `editCell`.
+
+- `edits`: the cells to edit, each with the cell data to write, as `editCell` takes them.
+
+Returns: the edited cells, in the order of `edits`.
 
 ### writeCellData() (deprecated)
 
 ```ts
 writeCellData(cellRef: string | Reference, cellData: CellData): Cell | DefinedName
 ```
+
+### setArrayFormula()
+
+```ts
+setArrayFormula(rangeRef: string | Reference, formula: string): Cell
+```
+
+Create or replace a legacy Ctrl-Shift-Enter (CSE) array formula over the given range. The
+formula is stored on the range's top-left cell with `ft: 'cse'`, and every cell of the range
+shares one `_spill` node, so that recalculation fits the result to the range (see
+{@link fitCseResult}).
+
+Cells and spill ranges anchored in the range are replaced, and a spill from outside the range
+that reaches into it is masked, as a write into one of its cells masks it. Styles are kept.
+
+- `rangeRef`: the output range, as a string (e.g. `'Sheet1!A1:C3'`) or a {@link Reference}.
+A single cell makes a one-cell CSE formula.
+- `formula`: the formula text, with or without the leading `=`, prefixed as {@link editCell}prefixes one
+
+Returns: the anchor (top-left) cell
 
 ### write()
 
@@ -543,16 +617,17 @@ responsible (typically {@link Model.writeMultiple}).
 ### setColumnWidth()
 
 ```ts
-setColumnWidth(sheetName: string, column: number, width: number): void
+setColumnWidth(sheetName: string, column: number, width: number | null): void
 ```
 
 - `column`: 0-based column index
-- `width`: non-negative
+- `width`: non-negative, or `null` to remove the column's own width so it falls back to the
+sheet default; a styled column instead gets the sheet default width as its own
 
 ### setRowHeight()
 
 ```ts
-setRowHeight(sheetName: string, rowNum: number, height: number): void
+setRowHeight(sheetName: string, rowNum: number, height: number | null): void
 ```
 
 Sets the height of a row.
@@ -566,7 +641,58 @@ formula cells as needed. It is up to the caller to make sure a recalculation
 is eventually triggered.
 
 - `rowNum`: 0-based row index
-- `height`: non-negative
+- `height`: non-negative, or `null` to remove the row's own height so it falls back to the
+sheet default
+
+### setRowStyle()
+
+```ts
+setRowStyle(sheetName: string, row: number, patch: StylePatch): void
+```
+
+Apply a style patch to one or more rows.
+
+- `sheetName`: name of the sheet
+- `row`: 0-based row index
+- `patch`: properties to set, or to remove by passing `null`. See {@link StylePatch}.
+
+### setColumnStyle()
+
+```ts
+setColumnStyle(sheetName: string, column: number, patch: StylePatch): void
+```
+
+Apply a style patch to one or more columns.
+
+- `sheetName`: name of the sheet
+- `column`: 0-based column index
+- `patch`: properties to set, or to remove by passing `null`. See {@link StylePatch}.
+
+### getRowStyle()
+
+```ts
+getRowStyle(sheetName: string, row: number): StyleRelaxed | null
+```
+
+Get the style stored on a row.
+
+- `sheetName`: name of the sheet
+- `row`: 0-based row index
+
+Returns: the row's style, or `null` if the row carries no style
+
+### getColumnStyle()
+
+```ts
+getColumnStyle(sheetName: string, column: number): StyleRelaxed | null
+```
+
+Get the style stored on a column.
+
+- `sheetName`: name of the sheet
+- `column`: 0-based column index
+
+Returns: the column's style, or `null` if the column carries no style
 
 ### mergeCells()
 
@@ -602,25 +728,34 @@ given range is fully removed. If no merges overlap, this is a no-op.
 isGlobal(name: string): boolean
 ```
 
+- `name`: a name, matched case-insensitively
+
+Returns: whether the workbook scope has a defined name that a reference to `name` reads: one by
+that name or, for a name without the `_xlnm.` prefix, one stored with the prefix
+
 ### setDefinedName()
 
 ```ts
+setDefinedName<AbortOnError extends true | false = false>(name: string, formula: string, options?: SetDefinedNameOptions<AbortOnError>): DefinedName | (AbortOnError extends true ? null : never)
 setDefinedName<AbortOnError extends true | false = false>(name: string, formula: string, sheet?: WorkSheet | null, abortOnError?: AbortOnError, validateNow?: boolean): DefinedName | (AbortOnError extends true ? null : never)
 ```
 
-Add a defined name in this workbook with the given formula.
+Add a defined name in this workbook with the given formula, or redefine an existing one in the
+same scope.
 If any error is detected in the formula (syntax error, or use of something
 we do not support), abort and return null if `abortOnError` is true, else
 go ahead and make the defined name but record the error with this.addError.
 
-This method does not create a vertex in the dependency graph. If the graph
-is already built (i.e. outside initial workbook construction), the caller
-must call `updateDependencies([dn.vertexId])` on the returned DefinedName
-to register its vertex and outgoing edges.
+Registers the name in the dependency graph, so that the rewrites driven by it reach the
+name at once, and the next recalculation updates the formulas that read it. During workbook
+construction the workbook is not in the graph yet, and the model builds the graph for the
+whole workbook when it attaches it.
 
-- `sheet`: sheet to scope the name to, or null for workbook scope
-- `abortOnError`: true to return null and make no change if formula has any errors
-- `validateNow`: set to false to skip formula validation here (caller is responsible for it then)
+A workbook-scoped name whose formula refers to an address without naming a sheet is stored with
+the first sheet named explicitly; see {@link qualifyDefinedNameAddressReferences}.
+
+- `options`: `sheet`, `abortOnError`, `validateNow` and `qualifyUnprefixedReferences`, each
+optional and documented with its default on {@link SetDefinedNameOptions}
 
 ### rowHeight()
 
@@ -649,6 +784,14 @@ covers the column, falls back to the sheet's default column width if set
 
 - `columnIndex`: 1-based column index
 - `sheetName`: name of the sheet in which to look up a column width
+
+### unsupportedFeatures
+
+```ts
+get unsupportedFeatures(): UnsupportedFeature[]
+```
+
+Features of the source file that are known to be missing from this workbook.
 
 ### errorLevel
 
@@ -834,7 +977,8 @@ it only when it named a single cell.
 The names Apiary creates for itself are the exception, and are left as they are: a cached
 formula, whose original the GRID Sheets host rewrites and re-caches under its own id, and an
 extracted subexpression, which is left behind pointing at the emptied source while the
-formulas it was hoisted out of follow the move (see `rewriteDependentsOf` in `moveCells.ts`).
+formulas it was hoisted out of follow the move (see `planRewritesOfDependentsOf` in
+`moveCells.ts`).
 
 Returns a {@link RewriteFormula} function for the *other* workbooks in the model, whose
 formulas may reference this one. The caller applies it to each of them via
@@ -884,6 +1028,10 @@ Precondition: formula parser has finished importing (`formulaParserReady` has re
 clearCachedFormulasExcept(formulas: string[]): void
 ```
 
+Delete the cached results of formulas evaluated by `runFormula`, except those of `formulas`.
+
+- `formulas`: the formulas whose cached results to keep
+
 ### toCSF()
 
 ```ts
@@ -912,44 +1060,35 @@ toJsf(): JSF
 ### toXLSX()
 
 ```ts
-toXLSX<T extends XLSXOutputType = "nodebuffer">(outputType?: T, options?: ToXLSXOptions): Promise<XLSXOutputMap[T]>
+toXLSX<T extends XLSXOutputType = "nodebuffer">(outputType?: T): Promise<XLSXOutputMap[T]>
 ```
 
 Convert this workbook to XLSX format and return the result as a Buffer.
 
 This method converts the workbook to JSF format first, then generates
-an XLSX file from that representation.
+an XLSX file from that representation. {@link Workbook.unsupportedFeatures} lists features of
+the source file that were not loaded, which the written file therefore lacks. Some loaded
+content is not written either, such as images and shapes.
 
 - `outputType`: - The output format: `'nodebuffer'` (default) or `'arraybuffer'`
-- `options`: - Optional settings (e.g. compression level)
 
 Returns: A Buffer containing the XLSX file data
-
-### toXlsx() (deprecated)
-
-```ts
-toXlsx<T extends XLSXOutputType = "nodebuffer">(outputType?: T, options?: ToXLSXOptions): Promise<XLSXOutputMap[T]>
-```
 
 ### toXLSXFile()
 
 ```ts
-toXLSXFile(path: string, options?: ToXLSXOptions): Promise<void>
+toXLSXFile(path: string): Promise<void>
 ```
 
 Convert this workbook to XLSX format and write it to a file.
 
 This method converts the workbook to JSF format first, then generates
 an XLSX file from that representation and writes it to the specified path.
+{@link Workbook.unsupportedFeatures} lists features of the source file that were not loaded,
+which the written file therefore lacks. Some loaded content is not written either, such as
+images and shapes.
 
 - `path`: - The file path to write the XLSX file to
-- `options`: - Optional settings (e.g. compression level)
-
-### toXlsxFile() (deprecated)
-
-```ts
-toXlsxFile(path: string, options?: ToXLSXOptions): Promise<void>
-```
 
 ## class WorkSheet extends emitter
 
@@ -972,6 +1111,9 @@ index: number
 ```ts
 hidden: 0 | 1 | 2
 ```
+
+0 if the sheet is visible, 1 if hidden, 2 if very hidden. Assigning to it directly is
+deprecated; use {@link Workbook.setSheetHidden}.
 
 ### merges
 
@@ -1012,7 +1154,7 @@ merged_cells: string[]
 ### drawings
 
 ```ts
-drawings: DrawingCSF[]
+drawings: Drawing[]
 ```
 
 ### comments
@@ -1046,8 +1188,18 @@ locallyScopedNames: Record<string, DefinedName>
 ### new WorkSheet()
 
 ```ts
-constructor(name: string, workbookKey: number, index: number, styles: StyleManager, hidden?: 0 | 1 | 2, /** The origin of the workbook (Excel, Google Sheets, CSV, etc). */ workbookType?: WorkbookType)
+constructor(name: string, workbookKey: number, index: number, styles: StyleManager, hidden?: 0 | 1 | 2, 
+  /** The origin of the workbook (Excel, Google Sheets, CSV, etc). */
+  workbookType?: WorkbookType)
 ```
+
+### graphics
+
+```ts
+get graphics(): Graphics
+```
+
+Operations on the graphics of this sheet's drawings. See {@link Graphics}.
 
 ### cellCount
 
@@ -1114,10 +1266,13 @@ spilled range's anchor cell.
 getCells(includeStyleOnly?: boolean): IterableIterator<Cell>
 ```
 
-Returns an iterator of all cells contained in this sheet, even individual
-cells within spilled ranges.
+Iterate the sheet's stored cells, plus each spill's cells within its matrix's populated bounds.
+Spilled cells outside those bounds hold the matrix's default value and are omitted; read them
+with `getCell`. A blocked (#SPILL!) spill adds no cells.
 
 - `includeStyleOnly`: include cells that have never had a value but only style info
+
+Returns: an iterator of those cells, each yielded once
 
 ### iterFormulaCells()
 
@@ -1159,11 +1314,58 @@ getBounds(): SlimRange
 ### setColumnWidth()
 
 ```ts
-setColumnWidth(column: number, width: number): void
+setColumnWidth(column: number, width: number | null): void
 ```
 
 - `column`: 0-based column index
-- `width`: non-negative
+- `width`: non-negative, or `null` to remove the column's own width so it falls back to the
+sheet default; a styled column instead gets the sheet default width as its own
+
+### setRowStyle()
+
+```ts
+setRowStyle(row: number, patch: StylePatch): void
+```
+
+Apply a style patch to a row.
+
+- `row`: 0-based row index
+- `patch`: properties to set, or to remove by passing `null`
+
+### setColumnStyle()
+
+```ts
+setColumnStyle(column: number, patch: StylePatch): void
+```
+
+Apply a style patch to a column.
+
+- `column`: 0-based column index
+- `patch`: properties to set, or to remove by passing `null`
+
+### getRowStyle()
+
+```ts
+getRowStyle(row: number): StyleRelaxed | null
+```
+
+Get the style stored on a row.
+
+- `row`: 0-based row index
+
+Returns: a copy of the row's style, or `null` if the row carries no style
+
+### getColumnStyle()
+
+```ts
+getColumnStyle(column: number): StyleRelaxed | null
+```
+
+Get the style stored on a column.
+
+- `column`: 0-based column index
+
+Returns: a copy of the column's style, or `null` if the column carries no style
 
 ### mergeCells()
 
@@ -1261,7 +1463,11 @@ type WorkbookOptions = {
    * loading from binary data, since the filename cannot be inferred.
    * Should not include path, just filename with extension.
    */
-  filename?: string; /** Settings for iterative calculations (nullish to disable; that's the default) */
+  filename?: string;
+  /**
+   * Overrides the iterative calculation settings stored in the workbook.
+   * When omitted, uses the stored settings instead of disabling iteration.
+   */
   iterativeCalculation?: IterativeCalculationOptions;
   /**
    * Spreadsheet-engine compatibility mode, governing formula evaluation and other behaviors that differ between Excel,
@@ -1279,18 +1485,18 @@ type WorkbookOptions = {
    */
   readOnly?: boolean;
   /**
-   * Whether formulas should be assumed to be of array type even if not
-   * accompanied by an `F` property. Set this to true in tests specs, unless
-   * specifically testing implicit intersection and the like.
-   * @default false
-   */
-  assumeArrayFormulas?: boolean;
-  /**
    * Whether this workbook was loaded as an external reference from another workbook.
    * External workbooks can be replaced by "real" workbooks with the same name.
    * @default false
    */
   isExternal?: boolean;
+  /**
+   * Whether to recalculate on load the formula cells of a Google Sheets export whose saved value
+   * is `""` or an error name. Such an export saves a blank result like `""`, and an error like text
+   * naming it, so only the formula can tell them apart.
+   * @default true
+   */
+  recalcUntrusted?: boolean;
 }
 ```
 
@@ -1519,12 +1725,6 @@ spillHeight(): number
 isSpillAnchor(): boolean
 ```
 
-### edit() (deprecated)
-
-```ts
-edit(cellData: JSFCellExpanded): void
-```
-
 ### type RewriteFormula
 
 ```ts
@@ -1575,7 +1775,8 @@ The {@link FillType} values, in one place for runtime validation.
 
 ```ts
 type SortKey = {
-  /** 0-based absolute column index (not relative to the sort range). */ column: number;
+  /** 0-based absolute column index (not relative to the sort range). */
+  column: number;
   ascending?: boolean;
 }
 ```
@@ -1591,18 +1792,6 @@ type SortOptions = {
    * edits).
    */
   skipRecalc?: boolean;
-}
-```
-
-### type ToXLSXOptions
-
-```ts
-type ToXLSXOptions = {
-  /**
-   * DEFLATE compression level. Must be an integer 0-9: 0 stores uncompressed,
-   * 1 is fastest, 9 is smallest. Defaults to 6 (the zlib default).
-   */
-  compressionLevel?: number;
 }
 ```
 
@@ -1684,12 +1873,13 @@ type ViewSelection = {
 
 A sheet's selection state under a particular workbook view.
 
-`activeCell` is the single focused cell (always present; defaults to `'A1'`
-when no selection has been set). `activeRanges` is Excel's multi-selection
---- the list of contiguous ranges that make up the selection --- and is
-omitted entirely for a plain single-cell selection. When both are set,
-`activeCell` must be contained within one of the entries of `activeRanges`
-(Excel discards the entire `activeRanges` list otherwise).
+`activeCell` is the single focused cell (always present; resolved from the
+`activeRanges` when only those are stored, and `'A1'` when neither is).
+`activeRanges` is Excel's multi-selection --- the list of contiguous ranges
+that make up the selection --- and is omitted entirely for a plain
+single-cell selection. When both are set, `activeCell` must be contained
+within one of the entries of `activeRanges` (Excel discards the entire
+`activeRanges` list otherwise).
 
 ## class WorkbookView
 
@@ -1701,6 +1891,10 @@ Obtain via `workbook.views.get(index)` / `.require(index)`; do not
 construct directly.
 
 All methods throw if the view has been removed from the workbook.
+
+The getters fill in defaults: a field the stored sheet view omits is reported as the value that
+applies in its absence. {@link getSheetView} is the raw reader, returning only the fields the
+view stores, for callers that must tell "unset" from "explicitly set to the default".
 
 ```ts
 const view = workbook.views.require();
@@ -1734,8 +1928,9 @@ getActiveSheetName(): string | null
 Name of the active sheet, or null if the stored index does not resolve
 to a sheet. Returns the first sheet when not explicitly set (OOXML default).
 
-Note: deleting a sheet does not update the stored activeSheet index, so
-this may return null or the wrong sheet after a deletion.
+Note: removing a sheet keeps the stored activeSheet index on the same sheet,
+but adding, copying or reordering sheets does not update it, so this may
+return the wrong sheet after one of those.
 
 ### getActiveSheetIndex()
 
@@ -1808,7 +2003,10 @@ getSelection(sheetName: string): ViewSelection
 
 Returns the active cell and active ranges for a sheet.
 
-Unlike {@link getSheetView}, `activeCell` is always present and defaults to `'A1'`.
+Unlike {@link getSheetView}, `activeCell` is always present: when the stored view has none it
+is resolved from the stored ranges (see {@link anchorCellOf}), and `'A1'` when there is no
+range to anchor on. A stored `activeCell` is reported as is, even one outside the stored
+ranges.
 
 ### getSheetView()
 

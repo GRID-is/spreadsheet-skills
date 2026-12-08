@@ -59,18 +59,21 @@ const description = describeWorkbook(wb);
 console.log(description.toString());
 ```
 
-Output for a small loan calculator, verified against v17.1:
+Output for a small loan calculator, verified against v19.1:
 
 ```
-The native spreadsheet "loan.xlsx" contains these sheets:
-* "Sheet1" with 18 cells, all numbers and strings (11 numbers, 7 strings), 5 formulas of average length 11, spanning 6 rows and 5 columns
-It has 3 apparent calculated values/ranges:
+The excel spreadsheet "loan.xlsx" contains these sheets:
+
+* "Sheet1" with 10 cells, all strings and numbers (5 strings, 5 numbers), 2 formulas of average length 14, spanning 6 rows and 2 columns
+It has 2 apparent calculated values/ranges:
+
 * Total paid: with size 1x1 and reference to range Sheet1!B6
-* Annual rate, Years, Interest: with size 3x1  and reference to range Sheet1!E2:E4
 * Monthly payment: with size 1x1 and reference to range Sheet1!B5
+
 and 3 apparent inputs:
+
 * Loan amount: B1 with value 250000
-* Annual rate: B2 with value 0.045
+* Annual rate: B2 with value 4.5%
 * Years: B3 with value 30
 ```
 
@@ -80,7 +83,7 @@ That text is ready to paste into a system prompt. The structured form is on `des
 description.summary.parameters;
 // [{ labels: ["Loan amount"], reference: "B1", referenceLabel: "B1", value: "250000", type: "slider" }, ...]
 description.summary.calculated;
-// [{ labels: ["Monthly payment"], reference: "B5", referenceLabel: "B5", type: "text" }, ...]
+// [{ labels: ["Total paid"], reference: "B6", referenceLabel: "B6", type: "text" }, ...]
 description.summary.description;   // the sheet inventory paragraph
 ```
 
@@ -172,8 +175,8 @@ For loading files and reading cells, see the `spreadsheet-engine` skill.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-engine@17.1.1`
-- `@grid-is/agent-tools@0.3.3`
+- `@grid-is/spreadsheet-engine@19.1.1`
+- `@grid-is/agent-tools@0.7.0`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/spreadsheet-engine` is newer than the version above, grep

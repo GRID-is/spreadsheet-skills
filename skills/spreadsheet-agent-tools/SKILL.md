@@ -169,7 +169,7 @@ With a commercial licence, point the engine's package name at the licensed build
 override; the tools, the editor and the viewer then all run on it:
 
 ```json
-"overrides": { "@grid-is/spreadsheet-engine": "npm:@grid-is/apiary@^17.0.0" }
+"overrides": { "@grid-is/spreadsheet-engine": "npm:@grid-is/apiary@^19.0.0" }
 ```
 
 (Set the version your licence covers.) Nothing in the tools changes.
@@ -205,7 +205,7 @@ Docs: <https://docs.grid.is/agent-tools/>.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/agent-tools@0.3.3`
+- `@grid-is/agent-tools@0.7.0`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/agent-tools` is newer than the version above, read

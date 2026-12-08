@@ -2,7 +2,7 @@
 
 # Cells, values and references
 
-Generated from `@grid-is/spreadsheet-engine@17.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 The shape of a cell as returned by `readCell` and `readCells`, the value types formulas produce, and the helpers for A1 references and coordinates.
 
@@ -29,10 +29,17 @@ formula, if any
 ### ft
 
 ```ts
-ft?: "a" | null
+ft?: "a" | "cse" | "plain" | null
 ```
 
-Formula type, 'a' for array formula, absent for single-cell formula.
+Formula type:
+
+- `'a'`: dynamic-array formula (auto-resizing spill)
+- `'cse'`: legacy Ctrl-Shift-Enter array formula (fixed output range)
+- `'plain'`: formula loaded from a file without an array mark (a plain `<f>` in XLSX, no `F`
+  in JSF), outside Google Sheets mode; evaluated by Excel's pre-dynamic-array rules
+- absent/`null`: the default type, which a newly entered formula has; evaluated by
+  dynamic-array rules, except in Google Sheets mode, where it is a single-cell formula
 
 ### M
 
@@ -53,7 +60,7 @@ Data table metadata, set only on the anchor cell of the data table range.
 ### z
 
 ```ts
-z: string | null
+readonly z: string | null
 ```
 
 The effective number format of the cell (cached).
@@ -154,8 +161,7 @@ The cell's style object containing formatting properties like fonts, colors, bor
 be updated to use `cell.style` instead.
 
 **Related properties**:
-- `z` (getter/setter) - Convenience shortcut for `style.numberFormat`
-- `zf` - Convenience shortcut for `style.numberFormatFromFormula` (read-only via getter, can be set via constructor)
+- `z` - The effective number format, read-only
 
 The setter accepts either:
 - A `StyleRelaxed` object (will be deduplicated and stored by index)
@@ -168,9 +174,6 @@ cell.style = { color: '#FF0000', bold: true };
 
 // Clear the style
 cell.style = null;
-
-// Use the convenience properties
-cell.z = '@';  // Sets style.numberFormat
 ```
 
 ### href
@@ -193,12 +196,6 @@ Hyperlink URL derived from HYPERLINK() formula evaluation (ephemeral).
 
 ```ts
 get F(): string | null
-```
-
-### edit() (deprecated)
-
-```ts
-edit(cellData: CellData): void
 ```
 
 ### isSpilled()
@@ -258,10 +255,17 @@ formula, if any
 ### ft
 
 ```ts
-ft?: "a" | null
+ft?: "a" | "cse" | "plain" | null
 ```
 
-Formula type, 'a' for array formula, absent for single-cell formula.
+Formula type:
+
+- `'a'`: dynamic-array formula (auto-resizing spill)
+- `'cse'`: legacy Ctrl-Shift-Enter array formula (fixed output range)
+- `'plain'`: formula loaded from a file without an array mark (a plain `<f>` in XLSX, no `F`
+  in JSF), outside Google Sheets mode; evaluated by Excel's pre-dynamic-array rules
+- absent/`null`: the default type, which a newly entered formula has; evaluated by
+  dynamic-array rules, except in Google Sheets mode, where it is a single-cell formula
 
 ### v
 
@@ -289,12 +293,6 @@ get workbookKey(): number
 
 ```ts
 get sheetIndex(): number | null
-```
-
-### edit() (deprecated)
-
-```ts
-edit(cellData: JSFCellExpanded): void
 ```
 
 ### z
@@ -367,15 +365,43 @@ isSpillAnchor(): boolean
 ### type CellData
 
 ```ts
-type CellData = JSFCellExpanded & {
-  /** User-assigned number format (convenience shortcut for style.numberFormat) */ z?: string | null; /** Formula-assigned number format (convenience shortcut for style.numberFormatFromFormula) */
-  zf?: string | null; /** Formula type: `'a'` for array formula */
-  ft?: "a" | null;
+type CellData = Omit<Cell, "f" | "v" | "s" | "dt"> & {
+  /** Formula string (never an index into the workbook's formulas) */
+  f?: string | null;
+  /**
+   * What-if data table metadata. On an edit, establishes (or replaces) a data table anchored at
+   * the edited cell; `null` removes the data table anchored there. See {@link Workbook.editCell}.
+   */
+  dt?: DataTable | null;
+  /** Cell value, which may be a {@link FormulaError} */
+  v?: string | number | boolean | FormulaError | null;
+  /**
+   * Style index, or {@link Style} object. In an edit this replaces the cell's whole style, number
+   * format included. A cell new to a styled row or column keeps that row or column style under it.
+   */
+  s?: number | Style | null;
+  /** No longer accepted; write the number format as `s: { ...cell.style, numberFormat }` */
+  z?: undefined;
+  /** Not accepted; a formula's number format comes from evaluating it */
+  zf?: undefined;
+  /**
+   * Formula type:
+   *
+   * - `'a'`: dynamic-array formula (auto-resizing spill, may grow/shrink/`#SPILL!`)
+   * - `'cse'`: legacy Ctrl-Shift-Enter array formula (fixed output range; result
+   *   is broadcast/truncated/`#N/A`-padded to that range)
+   * - `'plain'`: formula loaded from a file without an array mark (a plain `<f>` in XLSX, no `F`
+   *   in JSF), outside Google Sheets mode; evaluated by Excel's pre-dynamic-array rules
+   * - absent/`null`: the default type, which a newly entered formula has; evaluated by
+   *   dynamic-array rules, except in Google Sheets mode, where it is a single-cell formula
+   */
+  ft?: "a" | "cse" | "plain" | null;
 }
 ```
 
-Extended cell data type that includes z/zf for backwards compatibility.
-These properties are convenience shortcuts specifying number formats directly in cell data.
+Cell data, as passed to {@link Workbook.editCell}: the JSF {@link JSFCell} type, except
+that `f`, `v` and `s` are typed as below and `ft` is added. `null` in `f`, `v` or `s` clears
+that field in an edit.
 
 ### type CellItem
 
@@ -404,7 +430,7 @@ A cell value known not to be an error or blank
 ### type FormulaValue
 
 ```ts
-type FormulaValue = ArrayValue | Reference | Matrix
+type FormulaValue = ArrayValue | Reference | MultiAreaReference | Matrix
 ```
 
 A value that can result from a spreadsheet formula, known not to be boxed
@@ -480,7 +506,7 @@ type MaybeBoxed<T extends ArrayValue> = ValueBox<T> | T
 ### type MaybeBoxedFormulaValue
 
 ```ts
-type MaybeBoxedFormulaValue = MaybeBoxed<ArrayValue> | Reference | Matrix
+type MaybeBoxedFormulaValue = MaybeBoxed<ArrayValue> | Reference | MultiAreaReference | Matrix
 ```
 
 A value that can result from a spreadsheet formula, possibly boxed
@@ -596,6 +622,17 @@ get populatedHeight(): number
 get populatedWidth(): number
 ```
 
+### usesDefaultValue()
+
+```ts
+usesDefaultValue(): boolean
+```
+
+Whether any element holds this matrix's default value, as opposed to the value of a default
+row or column.
+
+Returns: true if some element outside the populated area takes the default value
+
 ### Matrix.of()
 
 ```ts
@@ -620,11 +657,17 @@ static ofTransposed(value: MaybeBoxed<ArrayValue> | MaybeBoxed<ArrayValue>[][] |
 static createColumn(columnValues: MaybeBoxed<ArrayValue>[]): Matrix
 ```
 
+A single-column matrix of the given values, copied. Built directly rather than by `set` per
+element, which does size bookkeeping on each call.
+
 ### Matrix.createRow()
 
 ```ts
 static createRow(rowValues: MaybeBoxed<ArrayValue>[]): Matrix
 ```
+
+A single-row matrix of the given values, copied. Built as `createColumn` is; no values yield
+no rows, not one empty row.
 
 ### size
 
@@ -659,12 +702,14 @@ toString(): string
 ### setData()
 
 ```ts
-setData(data: AreaValueArray | AreaBoxedValueArray | MaybeBoxed<ArrayValue>[][]): this
+setData(data: AreaValueArray | AreaBoxedValueArray | MaybeBoxed<ArrayValue>[][], borrowRows?: boolean): this
 ```
 
 Populate this matrix with the given data array.
-The rows in `data` will be referenced, not copied, so `data` should be
-considered to belong to this matrix henceforth, i.e. not mutated elsewhere.
+The rows in `data` will be referenced, not copied, so by default `data` should be considered
+to belong to this matrix henceforth, i.e. not mutated elsewhere. Pass `borrowRows` where the
+rows belong to someone else, such as a resolved area also handed to other callers: the
+matrix then copies them all before writing into any.
 
 ### set()
 
@@ -683,6 +728,15 @@ get(x: number, y: number, strict?: boolean): ArrayValue
 ```ts
 getBoxed(x: number, y: number): MaybeBoxed<ArrayValue>
 ```
+
+### readsRowsOf()
+
+```ts
+readsRowsOf(area: readonly unknown[]): boolean
+```
+
+Whether this matrix still reads the rows of `area` itself, borrowed by {@link setData} and not
+copied since. Rows are only ever copied all at once, so the first and last stand for the rest.
 
 ### getByIndex()
 
@@ -860,6 +914,7 @@ iterAll<Boxed extends boolean = false>(opts?: IterationOptions<Boxed>): Iterable
 
 Yield all values in rows-first order, including default values for
 unpopulated areas (unless they are blank and `skipBlanks` is not `'none'`).
+With `untilError`, stop after the first error value.
 
 ### iterAllWithCount()
 
@@ -870,11 +925,12 @@ iterAllWithCount(): IterableIterator<{
   }>
 ```
 
-Yield all values, including default values for unpopulated areas (but only
-once, with a count for how many times they are repeated), in unspecified
-order. The same value may be yielded multiple times, so the count each time
-is not necessarily the total number of occurrences of that value in the
-matrix; this is just run-length encoding to cut down on repetition.
+Yield all values in reading order (row by row), each with a count of how many cells it stands
+for. Beyond the populated part, every column repeats the one just past it and every row the one
+just below it, so only those are visited, with counts covering the rest. The same value may be
+yielded multiple times, so the count each time is not necessarily the total number of
+occurrences of that value in the matrix; this is just run-length encoding to cut down on
+repetition.
 
 ### visitAllWithCount()
 
@@ -927,6 +983,18 @@ map(fn: (element: MaybeBoxed<ArrayValue>, coords: {
   }) => MaybeBoxed<ArrayValue>): Matrix
 ```
 
+### zipWith()
+
+```ts
+zipWith(other: Matrix, fn: (element: MaybeBoxed<ArrayValue>, otherElement: MaybeBoxed<ArrayValue>) => MaybeBoxed<ArrayValue>): Matrix
+```
+
+Combine this matrix with `other` element by element: the same as
+`this.map((element, { x, y }) => fn(element, other.getBoxed(x, y)))`, so each default-region
+element of this matrix is combined once, with the element of `other` at the first coordinates
+of that region. When the two populated areas coincide (as with FILTER include vectors of the
+same length), the populated elements of both are read straight from their rows.
+
 ### iterRowsBoxed()
 
 ```ts
@@ -936,6 +1004,11 @@ iterRowsBoxed(): IterableIterator<{
   }>
 ```
 
+Yield each row of this matrix with its index. Each row is a fresh array, which the caller may
+change without reaching this matrix, or another that shares its arrays.
+
+Returns: an iterator of `{ y, row }`, top to bottom
+
 ### iterColumnsBoxed()
 
 ```ts
@@ -944,6 +1017,11 @@ iterColumnsBoxed(): IterableIterator<{
     column: MaybeBoxed<ArrayValue>[];
   }>
 ```
+
+Yield each column of this matrix with its index. Each column is a fresh array, which the
+caller may change without reaching this matrix, or another that shares its arrays.
+
+Returns: an iterator of `{ x, column }`, left to right
 
 ### isPartiallyPopulated
 
@@ -1073,10 +1151,16 @@ readonly boundArgs: undefined | Map<LambdaParameterSymbol, LambdaArg>
 readonly ownParameterSymbols: DefaultMap<string, LambdaParameterSymbol>
 ```
 
+### letScope
+
+```ts
+readonly letScope: LambdaLetScope | null
+```
+
 ### new Lambda()
 
 ```ts
-constructor(parameterNames: string[], expression: ASTRootNode, outer?: LambdaBindings, parameterSymbols?: Map<string, LambdaParameterSymbol>)
+constructor(parameterNames: string[], expression: ASTRootNode, outer?: LambdaBindings | null, parameterSymbols?: Map<string, LambdaParameterSymbol> | null, letScope?: LambdaLetScope | null)
 ```
 
 ### call()
@@ -1094,14 +1178,25 @@ callWithAST(ctx: EvaluationContext, args: ASTNode[]): MaybeBoxedFormulaArgument
 ### Lambda.fromAST()
 
 ```ts
-static fromAST(ast: ASTLambdaNode, outer?: LambdaBindings): Lambda
+static fromAST(ast: ASTLambdaNode, outer?: LambdaBindings | null, ctx?: EvaluationContext): Lambda
 ```
+
+- `ast`: the lambda definition
+- `outer`: the parameter bindings of the enclosing lambdas
+- `ctx`: the context in which the lambda is defined, to resolve names in its `LET` scope
+
+Returns: the lambda, bound to `outer` and to the `LET` scope of `ctx` where there is one
 
 ### withBoundArgs()
 
 ```ts
-withBoundArgs(outer: LambdaBindings): Lambda
+withBoundArgs(outer?: LambdaBindings | null, letScope?: LambdaLetScope | null): Lambda
 ```
+
+- `outer`: the parameter bindings of the enclosing lambdas
+- `letScope`: the name resolution of the `LET` scope in which the lambda is defined
+
+Returns: a lambda with this one's parameters and body, bound to `outer` and `letScope`
 
 ### toString()
 
@@ -1114,6 +1209,17 @@ toString(): string
 ```ts
 get numParams(): number
 ```
+
+### argCountError()
+
+```ts
+argCountError(numArgs: number, _mode: EvaluationContext["mode"]): string | null
+```
+
+Why this lambda refuses a call with `numArgs` arguments in the given mode, as an error
+detail, or null where it accepts the call. A `LAMBDA` takes exactly its parameters; a
+subclass wrapping a built-in function accepts what the function's signature in that mode
+accepts.
 
 ### type AreaArray
 
@@ -1210,6 +1316,75 @@ for use by dependencies such as that of `FORMULATEXT(A1)`, which depends
 on the formula of cell A1 but not on its value, so should not require A1
 to be up-to-date before the depending cell is evaluated.
 
+### fromBranch
+
+```ts
+readonly fromBranch: boolean
+```
+
+True if this reference was handed on unread as one of:
+
+- an `IF` or `CHOOSE` branch
+
+- an `IFERROR` or `IFNA` fallback
+
+- `REDUCE`'s final accumulator
+
+- a `LET` variable's value, or a `LET` expression's result
+
+A function that computes over a sheet span so marked still does, but wherever the span is
+refused, the error is `#VALUE!` rather than `#REF!`. Dependency analysis and the per-function
+span classification ignore this flag.
+
+### outsideLet
+
+```ts
+readonly outsideLet: boolean
+```
+
+If true, this name reference is read outside the enclosing `LET` expressions, in the body of a
+lambda defined outside them, so it is not one of their variables. For dependency analysis.
+
+### mayBeCalled
+
+```ts
+readonly mayBeCalled: boolean
+```
+
+If true, this name reference may be called as a lambda, directly or by a function it is passed
+to, so dependency analysis reads the body of a lambda bound to it.
+
+### argumentOfCalls
+
+```ts
+readonly argumentOfCalls: readonly object[]
+```
+
+The lambda calls, innermost last, in whose argument this name reference is read, while it is
+reported up through the bodies of their lambdas, where it is not one of their `LET` variables.
+For dependency analysis.
+
+### fromText
+
+```ts
+readonly fromText: boolean
+```
+
+True if `INDIRECT` built this reference from text. A defined name reached that way resolves
+its unanchored coordinates as if from `A1`, i.e. as stored, from every referencing cell, where
+the same name referenced directly resolves them against the referencing cell.
+
+### spillsInGoogle
+
+```ts
+readonly spillsInGoogle: boolean
+```
+
+True if, in Google Sheets mode, a call of a function such as `INDIRECT` or `OFFSET`, or a `LET`
+expression, returned this reference. A Google Sheets formula of the default type spills such a
+reference that is its result, and `IFS` and `SWITCH` check its size, where a range written in
+place is intersected with the formula's cell.
+
 ### workbookName
 
 ```ts
@@ -1271,13 +1446,30 @@ This returns an object with a breakdown of the reference or a null if the refere
 static readonly from: <Arg extends string | A1Reference | NameReference | Reference | Range>(cellRef: Arg, options?: ConstructorParameters<typeof Reference>[1], silent?: boolean) => Arg extends Range ? A1Reference : Arg extends Reference ? Arg : Reference | null
 ```
 
+### Reference.fromName()
+
+```ts
+static fromName(name: string, options?: ReferenceOptions): NameReference
+```
+
+Construct a reference to a name without requiring it to be a name the reference parser
+accepts. The parser rejects names a defined name may not have, such as `R` and `C`, but a
+LET parameter may have such a name (Excel writes it with an `_xlpm.` prefix), so a reference
+to a LET parameter with such a name is built through here, not through `Reference.from`.
+
+- `name`: the name, unparsed
+- `options`: as for the constructor
+
+Returns: a reference to the name
+
 ### new Reference()
 
 ```ts
-constructor(ref: string | Reference | Range, { sheetName, sheetNameEnd, workbookName, dynamic, nonValue, conditional, trim, ctx }?: ReferenceOptions)
+constructor(ref: string | Reference | Range | ParsedReference, { sheetName, sheetNameEnd, workbookName, dynamic, nonValue, conditional, fromBranch, outsideLet, mayBeCalled, argumentOfCalls, fromText, spillsInGoogle, trim, ctx }?: ReferenceOptions)
 ```
 
-- `ref`: a cell address or name, or another `Reference` (copy) or `Range`.
+- `ref`: a cell address or name, or another `Reference` (copy) or `Range`, or a
+`ParsedReference` (see `Reference.fromName`).
 - `options`
 - `options.sheetName`: sheet name to use if none is found in `ref`
 - `options.sheetNameEnd`: end sheet name of a sheet span, if none is found in `ref`
@@ -1285,6 +1477,11 @@ constructor(ref: string | Reference | Range, { sheetName, sheetNameEnd, workbook
 - `options.dynamic`
 - `options.nonValue`
 - `options.conditional`
+- `options.fromBranch`
+- `options.outsideLet`
+- `options.mayBeCalled`
+- `options.argumentOfCalls`
+- `options.spillsInGoogle`
 - `options.trim`
 - `options.ctx`
 
@@ -1433,12 +1630,12 @@ getRefId(cellID?: string | null): string
 ```
 
 Get fully-qualified cell ID. This is either a global name or a cell address prefixed with sheet name ('Sheet1!A1')
-and (if present) a workbook pathname. The sheet name (or global name) is cased as in this reference (or in `cellID`)
-which may be arbitrary. If you need consistent casing, use `getCanonicalCellId`.
+and (if present) a workbook name. The sheet name (or global name) is cased as in this reference (or in
+`cellID`), which may be arbitrary.
 
 - `cellID`: optional, cell ID to qualify. If null (the default), use the (top-left) cell ID of this reference.
 
-Returns: the cell ID prefixed with sheet name and with workbook pathname if present
+Returns: the cell ID prefixed with sheet name and with workbook name if present
 
 ### getCellId()
 
@@ -1471,11 +1668,38 @@ withContext(ctx: EvaluationContext | undefined): Reference
 Return a cloned instance with the given evaluation context.
 Used to be called `resolver` in many places.
 
+### markSpillsInGoogle()
+
+```ts
+markSpillsInGoogle(): Reference
+```
+
+Returns: a copy marked {@link spillsInGoogle}, or this same instance if it is already marked
+
+### markFromBranch()
+
+```ts
+markFromBranch(): Reference
+```
+
+Mark this reference as handed on from a branch (see {@link fromBranch}). A name reference is
+marked too, since it may resolve to a sheet span; `_resolveToNonName` passes the mark on.
+
+Returns: a marked copy, or this same instance if it is already marked or is neither a sheet
+span nor a name
+
 ### applyTrim()
 
 ```ts
-applyTrim(): (this extends A1Reference ? A1Reference : Reference) | typeof ERROR_REF
+applyTrim(recordUse?: boolean): (this extends A1Reference ? A1Reference : Reference) | typeof ERROR_REF
 ```
+
+- `recordUse`: whether to record a use of a whole computed range, as what is left of
+it depends on every cell in it. A static range needs no such record, having its dependency
+edge already. Pass false where the trim only saves work on a range whose result does not
+depend on where it ends.
+
+Returns: the reference narrowed to what the trim leaves, or `#REF!` if that is nothing
 
 ### resolveSingle()
 
@@ -1502,6 +1726,18 @@ resolveWorkbookAndSheet(resolver?: EvaluationContext | null, requireSheet?: bool
 
 Returns: error if workbook fails to resolve, or if sheet fails to resolve and `requireSheet` is true
 
+### readsExternalLinkCache()
+
+```ts
+readsExternalLinkCache(): boolean
+```
+
+Whether this reference reads the cells that a workbook's file caches for an external link,
+rather than a workbook loaded into the model. Excel's database functions refuse such a
+range.
+
+Returns: true if so; false for a reference that does not resolve, and for a sheet span
+
 ### resolveSheetSpan()
 
 ```ts
@@ -1519,7 +1755,7 @@ sheets as the forward spelling.
 - `resolver`: the evaluation context to resolve in; defaults to this reference's own
 
 Returns: the workbook and the sheets the span covers, or a `FormulaError` if the workbook is
-not found or either endpoint names no sheet in it
+not found or either endpoint names a nonexistent sheet
 
 ### expandSheetSpan()
 
@@ -1537,7 +1773,7 @@ unchanged).
 - `resolver`: the evaluation context to resolve in; defaults to this reference's own
 
 Returns: one reference per covered sheet, or a `FormulaError` if the workbook is not found or
-either endpoint names no sheet in it
+either endpoint names a nonexistent sheet
 
 ### resolveAreaCells()
 
@@ -1554,16 +1790,33 @@ resolveAreaValues(): AreaValueArray
 ### resolveAreaBoxed()
 
 ```ts
-resolveAreaBoxed(): AreaBoxedValueArray
+resolveAreaBoxed(cellsTakenSingly?: boolean, blankMargin?: BlankMargin | null): AreaBoxedValueArray
 ```
+
+- `cellsTakenSingly`: whether each cell is read on its own, as by a spill, rather than
+as part of the area; see `WorkSheet.missingCellRefRegion`
+- `blankMargin`: if given, the area may leave out a margin of blank cells; see
+{@link BlankMargin}
+
+Returns: the boxed values of the referenced area
 
 ### toMatrix()
 
 ```ts
-toMatrix(expandError?: boolean): Matrix | FormulaError
+toMatrix(expandError?: boolean, cellsTakenSingly?: boolean, blankMargin?: BlankMargin | null): Matrix | FormulaError
 ```
 
 Produce a `Matrix` populated with the cell values from the range of this reference.
+
+- `expandError`: whether an error resolving an area fills a matrix of its size, rather
+than being returned as it is
+- `cellsTakenSingly`: whether each cell is read on its own, as by a spill, rather than
+as part of the area; see `WorkSheet.missingCellRefRegion`
+- `blankMargin`: if given, the matrix may leave out a margin of blank cells; see
+{@link BlankMargin}
+
+Returns: the matrix, or an error: `#REF!` for a trim that leaves no cells, outside Google Sheets
+mode
 
 ### resolveRange()
 
@@ -1573,7 +1826,7 @@ resolveRange<Boxed extends boolean = false>(opts?: IterationOptions<Boxed>): Arr
 
 Return the cell values of the given range, optionally skipping blank cells.
 Default is to skip _unpopulated_ blanks, i.e. blank values in unpopulated
-areas.
+areas. With `untilError`, the values end at the first error value.
 
 - `opts`
 
@@ -1618,6 +1871,13 @@ encounters a circular dependency via defined names referencing one another
 resolveCell(): CellItem | null
 ```
 
+Resolve this reference to the single cell it names.
+
+Returns: the referenced cell (null if the sheet has none there), or a new cell holding the
+value a defined name evaluates to, or holding an error if this reference spans more than one
+cell or sheet, lacks a resolver, or names a missing sheet or workbook. A name evaluating to a
+lambda yields the resolver's mode's {@link uncalledLambdaError}.
+
 ### resolveCellOrDefinedName()
 
 ```ts
@@ -1640,7 +1900,7 @@ The reference must have a context, else this will throw.
 
 ```ts
 resolveName(opts?: EvaluationContext): {
-    resolved: MaybeBoxedFormulaValue;
+    resolved: MaybeBoxedFormulaArgument;
     nameCell?: DefinedName;
   }
 ```
@@ -1648,7 +1908,8 @@ resolveName(opts?: EvaluationContext): {
 Resolve name reference if that's what this is, returning what its formula resolves to.
 If this is already an address range reference, it is just returned.
 If it is a name reference, the `rawOutput` result of that name's formula is returned. That may be:
-* another reference (if the formula is e.g. `=Sheet1!A1`)
+* another reference (if the formula is e.g. `=Sheet1!A1`); an unqualified name reference is bound
+  to the workbook-level name of that name, else to `#NAME?`
 * a number, string, boolean or `FormulaError` (for e.g. `=A1+B2`, `=A1&B2`, `=A1=B2`, or `=IDONTEXIST()`)
 
 If the defined name has no last-computed value, or it is stale, or the
@@ -1665,13 +1926,14 @@ dependent cells.
 - `opts`: the evaluation context, if not this.ctx
 
 Returns: resolved: the result of evaluating the named formula (`#NAME?` if
-the name is not found), and nameCell: the defined-name cell object to
-which the name was resolved
+the name is not found, `MISSING` for a LET variable bound to an omitted
+argument), and nameCell: the defined-name cell object to which the name
+was resolved
 
 ### resolveToNonName()
 
 ```ts
-resolveToNonName(opts?: EvaluationContext): MaybeBoxed<ArrayValue> | A1Reference | Matrix
+resolveToNonName(opts?: EvaluationContext): MaybeBoxed<ArrayValue> | A1Reference | MultiAreaReference | Matrix
 ```
 
 Resolve this name reference (if that's what this is) and evaluate its formula, and if that yields a name reference,
@@ -1683,7 +1945,8 @@ this reference is already not a name reference, just return `this`.
 
 Returns: this reference if it is not a name reference, else the first defined-name formula result
 that isn't a name reference, else `ERROR_NAME` if defined-name formula results form a loop of name references
-leading back to this reference. Guaranteed not to return a name reference.
+leading back to this reference. Guaranteed not to return a name reference. A LET variable
+bound to an omitted argument resolves to blank.
 
 ### prefix()
 
@@ -1691,7 +1954,7 @@ leading back to this reference. Guaranteed not to return a name reference.
 prefix(): string
 ```
 
-Generate a prefix according to the workbook name and directory and the sheet name of this reference.
+Generate a prefix according to the workbook name and sheet name (or sheet span) of this reference.
 The prefix may be empty, but if it is not, it ends with '!' so that the reference range expression can be
 concatenated directly onto it.
 
@@ -2125,6 +2388,35 @@ get height(): number
 get size(): number
 ```
 
+### hasUnanchoredBound()
+
+```ts
+hasUnanchoredBound(kind: AddressKind): boolean
+```
+
+True if any bound the address writes out is unanchored, i.e. written without a `$`.
+
+- `kind`: which bounds the address writes out (see `AddressKind`)
+
+Returns: true if a written bound has no `$`
+
+### translateFromOrigin()
+
+```ts
+translateFromOrigin(originRow: number, originCol: number, kind: AddressKind): Range
+```
+
+Return a copy with every unanchored bound shifted by the given zero-based origin, which is how
+a defined name's coordinates read: an unanchored one is an offset from `A1`, resolved against
+the cell that references the name. A bound shifted past the last row or column wraps around to
+the first, so that up-and-left from `A1` is the bottom-right cell.
+
+- `originRow`: zero-based row of the cell the coordinates are resolved against
+- `originCol`: zero-based column of that cell
+- `kind`: which bounds the address writes out (see `AddressKind`)
+
+Returns: the shifted copy, its anchoring flags as on this range
+
 ### equals()
 
 ```ts
@@ -2233,6 +2525,9 @@ index: number
 hidden: 0 | 1 | 2
 ```
 
+0 if the sheet is visible, 1 if hidden, 2 if very hidden. Assigning to it directly is
+deprecated; use {@link Workbook.setSheetHidden}.
+
 ### merges
 
 ```ts
@@ -2272,7 +2567,7 @@ merged_cells: string[]
 ### drawings
 
 ```ts
-drawings: DrawingCSF[]
+drawings: Drawing[]
 ```
 
 ### comments
@@ -2306,8 +2601,18 @@ locallyScopedNames: Record<string, DefinedName>
 ### new Sheet()
 
 ```ts
-constructor(name: string, workbookKey: number, index: number, styles: StyleManager, hidden?: 0 | 1 | 2, /** The origin of the workbook (Excel, Google Sheets, CSV, etc). */ workbookType?: WorkbookType)
+constructor(name: string, workbookKey: number, index: number, styles: StyleManager, hidden?: 0 | 1 | 2, 
+  /** The origin of the workbook (Excel, Google Sheets, CSV, etc). */
+  workbookType?: WorkbookType)
 ```
+
+### graphics
+
+```ts
+get graphics(): Graphics
+```
+
+Operations on the graphics of this sheet's drawings. See {@link Graphics}.
 
 ### cellCount
 
@@ -2374,10 +2679,13 @@ spilled range's anchor cell.
 getCells(includeStyleOnly?: boolean): IterableIterator<Cell>
 ```
 
-Returns an iterator of all cells contained in this sheet, even individual
-cells within spilled ranges.
+Iterate the sheet's stored cells, plus each spill's cells within its matrix's populated bounds.
+Spilled cells outside those bounds hold the matrix's default value and are omitted; read them
+with `getCell`. A blocked (#SPILL!) spill adds no cells.
 
 - `includeStyleOnly`: include cells that have never had a value but only style info
+
+Returns: an iterator of those cells, each yielded once
 
 ### iterFormulaCells()
 
@@ -2419,11 +2727,58 @@ getBounds(): SlimRange
 ### setColumnWidth()
 
 ```ts
-setColumnWidth(column: number, width: number): void
+setColumnWidth(column: number, width: number | null): void
 ```
 
 - `column`: 0-based column index
-- `width`: non-negative
+- `width`: non-negative, or `null` to remove the column's own width so it falls back to the
+sheet default; a styled column instead gets the sheet default width as its own
+
+### setRowStyle()
+
+```ts
+setRowStyle(row: number, patch: StylePatch): void
+```
+
+Apply a style patch to a row.
+
+- `row`: 0-based row index
+- `patch`: properties to set, or to remove by passing `null`
+
+### setColumnStyle()
+
+```ts
+setColumnStyle(column: number, patch: StylePatch): void
+```
+
+Apply a style patch to a column.
+
+- `column`: 0-based column index
+- `patch`: properties to set, or to remove by passing `null`
+
+### getRowStyle()
+
+```ts
+getRowStyle(row: number): StyleRelaxed | null
+```
+
+Get the style stored on a row.
+
+- `row`: 0-based row index
+
+Returns: a copy of the row's style, or `null` if the row carries no style
+
+### getColumnStyle()
+
+```ts
+getColumnStyle(column: number): StyleRelaxed | null
+```
+
+Get the style stored on a column.
+
+- `column`: 0-based column index
+
+Returns: a copy of the column's style, or `null` if the column carries no style
 
 ### mergeCells()
 
