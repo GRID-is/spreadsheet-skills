@@ -2,7 +2,7 @@
 
 # Workbook and WorkSheet: formulas, structure, export
 
-Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.2.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 Formula edits, sheet management, row and column operations, fill, sort, merges, defined names, and XLSX export live on `Workbook`. `WorkSheet` gives per-sheet bounds and cell iteration.
 
@@ -60,6 +60,11 @@ mode: WorkbookMode
 name: string
 ```
 
+The workbook's name. Setting it rewrites this workbook's formulas that name it, as in
+`Book.xlsx!x`, and recalculates the model, even where the new name differs only in case. Other
+workbooks' formulas are left as they are. Where the workbook is read-only or in no model, its
+formulas are rewritten and nothing is recalculated. Setting the name it has does nothing.
+
 ### metadata
 
 ```ts
@@ -81,6 +86,14 @@ readonly pivots: PivotManager
 ```
 
 Pivot table and pivot cache operations. See {@link PivotManager}.
+
+### conditionalFormatting
+
+```ts
+readonly conditionalFormatting: ConditionalFormattingManager
+```
+
+The workbook's conditional formatting rules.
 
 ### people
 
@@ -132,7 +145,7 @@ update_time: string | undefined
 version: number | undefined
 ```
 
-### cloud_connection
+### cloud_connection (deprecated)
 
 ```ts
 cloud_connection: CloudConnection | null
@@ -216,7 +229,7 @@ Returns: A new Workbook instance populated from JSF
 static fromJsf(jsf: JSF, model: Model, options?: WorkbookOptions): Workbook
 ```
 
-### Workbook.fromCsf()
+### Workbook.fromCsf() (deprecated)
 
 ```ts
 static fromCsf(csf: WorkbookCSF, model: Model, options?: WorkbookOptions): Workbook
@@ -316,7 +329,8 @@ Like {@link getSheet}, but throws if the sheet does not exist.
 getGlobal(name: string): DefinedName | FormulaError
 ```
 
-- `name`: the name of a workbook-scoped defined name, matched case-insensitively
+- `name`: the name of a workbook-scoped defined name, matched as Excel matches one: ignoring
+case, and in a variant form such as `Masse` for `Maße`
 
 Returns: the defined name that a reference to `name` reads, which for a name without the
 `_xlnm.` prefix is the one stored with the prefix, if there is one; or a #NAME? error if the
@@ -441,26 +455,29 @@ Returns: the new sheet
 ### rewriteFormulas()
 
 ```ts
-rewriteFormulas(rewriteFormula: (formula: string, formulaSheet: string, formulaWorkbook: string) => string, recalcNow?: boolean, rewriteCharts?: boolean): number
+rewriteFormulas(rewriteFormula: (formula: string, formulaSheet: string, formulaWorkbook: string) => string, recalcNow?: boolean, rewriteChartsAndTables?: boolean): number
 ```
 
 Rewrite every formula cell's formula string by passing it through the
 given transform; cells whose transformed result differs from the original
-are updated and their dependency-graph edges rebuilt. Unless `rewriteCharts`
-is false, this workbook's chart source-range formulas are rewritten too, so
-a structural edit propagated across the model (each workbook's formulas run
-through the edit's {@link RewriteFormula}) keeps a sibling workbook's charts
-tracking the edited cells just as its formula cells do.
+are updated and their dependency-graph edges rebuilt. Unless
+`rewriteChartsAndTables` is false, this workbook's chart source-range formulas
+are rewritten too, and so are the formulas stored for its tables' calculated
+columns, so a structural edit propagated across the model (each workbook's
+formulas run through the edit's {@link RewriteFormula}) keeps a sibling
+workbook's charts and calculated columns tracking the edited cells just as its
+formula cells do.
 
 - `rewriteFormula`: Transform applied to each formula. Receives the
 formula and its containing sheet/workbook names (see {@link }). Returning the input unchanged skips the cell.
 - `recalcNow`: If false, skip the trailing recalculate(); the caller is
 then responsible for triggering it.
-- `rewriteCharts`: If false, leave this workbook's charts untouched. The
-edited workbook's own structural-edit methods pass false because they
-rewrite their charts separately (via {@link Workbook._rewriteChartFormulas});
-a table rename passes false because chart refs deliberately do not follow a
-table rename.
+- `rewriteChartsAndTables`: If false, leave this workbook's charts and stored
+calculated-column formulas untouched. The edited workbook's own
+structural-edit methods pass false because they rewrite both separately,
+once the edit has moved its tables (via {@link Workbook._rewriteChartFormulas}
+and {@link TableManager.rewriteColumnFormulasForEdit}); a table rename
+passes false because chart refs deliberately do not follow a table rename.
 
 Returns: number of formulas changed
 
@@ -485,10 +502,12 @@ removeDefinedName(name: string, sheetName?: string | null): boolean
 
 Remove a defined name (global or sheet-scoped) from the workbook.
 This will schedule cells depending on that name for recalculation, but
-will not perform that recalculation.
+will not perform that recalculation. A formula that names a removed sheet-scoped name by its
+sheet (`Sheet1!x`) is left as it is, and reads `#NAME?` until that name is made again.
 
 - `name`: the name of the defined name to remove. It will be matched
-case-insensitively.
+as Excel matches a defined name: ignoring case, and in a variant form
+such as `Masse` for `Maße`.
 - `sheetName`: the name of a sheet the defined name is scoped to,
 null if it is a global defined name. It will be matched
 case-insensitively.
@@ -713,14 +732,21 @@ to false to batch multiple merges before a single recalc
 ### unmergeCells()
 
 ```ts
-unmergeCells(sheetName: string, rangeStr: string): void
+unmergeCells(sheetName: string, rangeStr: string, { recalcNow }?: {
+    recalcNow?: boolean | undefined;
+  }): void
 ```
 
 Unmerge cells on the given sheet. Any existing merge that overlaps the
-given range is fully removed. If no merges overlap, this is a no-op.
+given range is fully removed, and each spill that only those merges blocked
+lands. If no merges overlap, this is a no-op.
 
 - `sheetName`: name of the sheet
 - `rangeStr`: range in A1 notation, e.g. "A1:B2"
+- `options`
+- `options.recalcNow`: if true (default), recalculate when the unmerge
+lets a spill land or changes a blocked spill's error; set to false to
+batch multiple unmerges before a single recalc
 
 ### isGlobal()
 
@@ -728,7 +754,8 @@ given range is fully removed. If no merges overlap, this is a no-op.
 isGlobal(name: string): boolean
 ```
 
-- `name`: a name, matched case-insensitively
+- `name`: a name, matched as Excel matches a defined name: ignoring case, and in a variant
+form such as `Masse` for `Maße`
 
 Returns: whether the workbook scope has a defined name that a reference to `name` reads: one by
 that name or, for a name without the `_xlnm.` prefix, one stored with the prefix
@@ -752,7 +779,15 @@ construction the workbook is not in the graph yet, and the model builds the grap
 whole workbook when it attaches it.
 
 A workbook-scoped name whose formula refers to an address without naming a sheet is stored with
-the first sheet named explicitly; see {@link qualifyDefinedNameAddressReferences}.
+the first sheet named explicitly; see {@link qualifiedWorkbookNameFormula}.
+
+A sheet-scoped name whose formula uses, unqualified, a name that its own sheet has by then is
+stored with that sheet named explicitly; see {@link qualifyDefinedNameOwnSheetNames}.
+
+A name in the formula that is qualified by a sheet with no sheet-scoped name of that name is
+stored qualified by the workbook where it reads a workbook-scoped name. Making a workbook-scoped
+name rewrites likewise the formulas in which such a name named nothing; see
+`sheetQualifiedNames.ts`.
 
 - `options`: `sheet`, `abortOnError`, `validateNow` and `qualifyUnprefixedReferences`, each
 optional and documented with its default on {@link SetDefinedNameOptions}
@@ -824,7 +859,9 @@ left or right of the column at `columnIndex`.
 insertRows(sheetName: string, rowIndex: number, count: number, below: boolean): RewriteFormula
 ```
 
-Insert `count` rows at a specific index in the given sheet.
+Insert `count` rows at a specific index in the given sheet. Rows inserted
+below a table's header row and no lower than its last row are added to the
+table, and take the formulas of its calculated columns.
 
 - `rowIndex`: 0-based row index
 - `count`: how many rows to insert
@@ -888,6 +925,9 @@ everything below them (`shift: 'down'`) or to their right
 
 A full-row range with `shift: 'down'` delegates to {@link insertRows}; a
 full-column range with `shift: 'right'` delegates to {@link insertColumns}.
+
+Rows that a `shift: 'down'` adds to a table take the formulas of its
+calculated columns, as with {@link insertRows}.
 
 - `range`: The cells to insert; content there is displaced, not overwritten.
 - `shift`: Direction the existing cells move to make room.
@@ -1032,11 +1072,15 @@ Delete the cached results of formulas evaluated by `runFormula`, except those of
 
 - `formulas`: the formulas whose cached results to keep
 
-### toCSF()
+### toCSF() (deprecated)
 
 ```ts
 toCSF(): CSFOutput
 ```
+
+Serialize this workbook to CSF.
+
+Returns: A CSF object representing this workbook
 
 ### toJSF()
 
@@ -1068,7 +1112,7 @@ Convert this workbook to XLSX format and return the result as a Buffer.
 This method converts the workbook to JSF format first, then generates
 an XLSX file from that representation. {@link Workbook.unsupportedFeatures} lists features of
 the source file that were not loaded, which the written file therefore lacks. Some loaded
-content is not written either, such as images and shapes.
+content is not written either, such as pictures, map charts and page margins.
 
 - `outputType`: - The output format: `'nodebuffer'` (default) or `'arraybuffer'`
 
@@ -1086,7 +1130,7 @@ This method converts the workbook to JSF format first, then generates
 an XLSX file from that representation and writes it to the specified path.
 {@link Workbook.unsupportedFeatures} lists features of the source file that were not loaded,
 which the written file therefore lacks. Some loaded content is not written either, such as
-images and shapes.
+pictures, map charts and page margins.
 
 - `path`: - The file path to write the XLSX file to
 
@@ -1184,6 +1228,8 @@ Each note is linked to a single cell and contains plain text content.
 ```ts
 locallyScopedNames: Record<string, DefinedName>
 ```
+
+The defined names scoped to this sheet, by `definedNameKey`.
 
 ### new WorkSheet()
 
@@ -1388,7 +1434,8 @@ unmergeCells(rangeStr: string): void
 ```
 
 Unmerge cells. Any existing merge that overlaps the given range is fully
-removed. If no merges overlap, this is a no-op.
+removed, and each spill that only those merges blocked lands. If no merges
+overlap, this is a no-op.
 
 - `rangeStr`: range in A1 notation, e.g. "A1:B2"
 
@@ -1505,6 +1552,8 @@ type WorkbookOptions = {
 ```ts
 type WorkbookType = (typeof _WORKBOOK_TYPES)[number]
 ```
+
+The kind of source that a workbook comes from.
 
 ## interface WorkbookBody
 
@@ -1885,7 +1934,7 @@ within one of the entries of `activeRanges` (Excel discards the entire
 
 A single workbook view, bound to its index in `workbook.views`. Provides
 access to the active sheet and per-sheet view state (selection, layout,
-zoom, frozen panes).
+zoom, gridlines, frozen panes).
 
 Obtain via `workbook.views.get(index)` / `.require(index)`; do not
 construct directly.
@@ -1927,10 +1976,7 @@ getActiveSheetName(): string | null
 
 Name of the active sheet, or null if the stored index does not resolve
 to a sheet. Returns the first sheet when not explicitly set (OOXML default).
-
-Note: removing a sheet keeps the stored activeSheet index on the same sheet,
-but adding, copying or reordering sheets does not update it, so this may
-return the wrong sheet after one of those.
+Adding, copying, reordering and removing sheets keep the same sheet active.
 
 ### getActiveSheetIndex()
 
@@ -1994,6 +2040,51 @@ Unfreezes panes for one particular sheet in this workbook view.
 If a sheet with the given name exists but doesn't have frozen panes, this is a no-op.
 
 - `sheetName`: Name of the sheet whose frozen panes should be removed
+
+### getShowGridLines()
+
+```ts
+getShowGridLines(sheetName: string): boolean
+```
+
+Returns true if the given sheet shows gridlines in this workbook view, false otherwise.
+
+- `sheetName`: Name of the sheet you want to check for gridlines
+
+### setShowGridLines()
+
+```ts
+setShowGridLines(sheetName: string, show: boolean): void
+```
+
+Shows or hides the gridlines of one particular sheet in this workbook view.
+
+- `sheetName`: Name of the sheet whose gridlines should be shown or hidden
+- `show`: Whether the sheet shows gridlines
+
+### getZoom()
+
+```ts
+getZoom(sheetName: string): number
+```
+
+Returns the zoom of a sheet's normal layout in this workbook view, as a percentage: 100 when
+the sheet stores none, or stores one of 0 or less. Any other stored zoom is returned as is,
+including one outside the 10 to 400 that {@link setZoom} accepts.
+
+- `sheetName`: Name of the sheet whose zoom you want
+
+### setZoom()
+
+```ts
+setZoom(sheetName: string, zoom: number): void
+```
+
+Sets the zoom of one particular sheet's normal layout in this workbook view. The zoom of its
+other layouts is left alone.
+
+- `sheetName`: Name of the sheet to zoom
+- `zoom`: The zoom as a whole percentage, from 10 to 400
 
 ### getSelection()
 

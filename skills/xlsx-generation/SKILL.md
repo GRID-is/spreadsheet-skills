@@ -156,7 +156,7 @@ For loading existing files, reading, what-if and everything else on `Model`, see
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-engine@19.1.1`
+- `@grid-is/spreadsheet-engine@19.2.1`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/spreadsheet-engine` is newer than the version above, grep

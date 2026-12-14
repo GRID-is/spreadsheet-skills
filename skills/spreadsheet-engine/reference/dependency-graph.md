@@ -2,7 +2,7 @@
 
 # Dependency graph vertices
 
-Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.2.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 Identifiers for cells, names and ranges in the dependency graph, and the conversions between them and references.
 
@@ -238,7 +238,7 @@ name: string
 ```
 
 Name, as specified when this vertex ID was constructed.
-Note that vertex IDs with different casing of the name are equivalent.
+Note that vertex IDs whose names have the same `definedNameKey` are equivalent.
 
 ### new NameVertexId()
 
@@ -504,6 +504,13 @@ the workbook has to be settled before the sheet is. Two things can settle it:
 
 An unprefixed name is offered to the sheet the formula sits on before the workbook's global
 scope, and takes that sheet's scope if it owns the name.
+
+One prefix on a name --- `X!name` --- does not say whether `X` is a sheet or a workbook, and the
+reference parser reads it as a workbook. Excel allows a sheet name there too, so when no workbook
+answers to `X`, it is re-read as a sheet prefix, but only if the context workbook resolves `X` to
+a sheet, by the rule for a bare sheet prefix above. Outside Grid Sheets mode that excludes a
+like-named sheet of another workbook, so the prefix stays a workbook prefix and the reference
+goes unresolved as naming a workbook the model does not have.
 
 - `model`: the model to resolve names in
 - `reference`: the reference to convert

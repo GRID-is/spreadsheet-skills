@@ -231,7 +231,7 @@ Docs: <https://docs.grid.is/spreadsheet-editor/>. Loading and saving go through 
 Written and verified against:
 
 - `@grid-is/spreadsheet-editor@0.14.0`
-- `@grid-is/spreadsheet-engine@19.1.1`
+- `@grid-is/spreadsheet-engine@19.2.1`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/spreadsheet-editor` is newer than the version above, read
