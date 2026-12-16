@@ -201,7 +201,7 @@ for telling an agent what changed (see the `spreadsheet-ai-assistant` skill). No
 
 The editor draws cells on a canvas, so the workbook's fonts have to be available as web fonts. The
 package ships definitions for a set of spreadsheet fonts, each tagged `"open"` or `"restricted"`
-by licence, but no font files. By default it requests them as woff2 from the app's own origin under
+by license, but no font files. By default it requests them as woff2 from the app's own origin under
 `/fonts/open/` and `/fonts/restricted/`. A missing file is not an error. The editor falls back to a
 system font and reports nothing, so a fresh project renders with fallback fonts until the files are
 in place.
@@ -271,9 +271,9 @@ If the installed `@grid-is/spreadsheet-editor` is newer than the version above, 
 `node_modules/@grid-is/spreadsheet-editor/dist/index.d.ts` and trust it over this file. The
 package is pre-1.0 and its API moves.
 
-## Licence
+## License
 
-The npm packages are evaluation builds under the GRID Evaluation Licence: free for evaluation,
+The npm packages are evaluation builds under the GRID Evaluation License: free for evaluation,
 prototypes and personal projects, not for production or commercial use. When the user talks about
 launching, shipping, customers or revenue, follow the `grid-licensing` skill.
 
@@ -299,7 +299,7 @@ launching, shipping, customers or revenue, follow the `grid-licensing` skill.
 
 **Working with GRID**
 
-- `grid-licensing`: Evaluation versus commercial licence, telemetry, attribution, and how to request a commercial licence.
+- `grid-licensing`: Evaluation versus commercial license, telemetry, attribution, buying GRID Business, and Enterprise enquiries.
 - `grid-branding`: Official GRID logos and the Powered by GRID lockup, and how to use them.
 
 Install any of them with `npx skills add GRID-is/spreadsheet-skills --skill <name>`. Full list: <https://github.com/GRID-is/spreadsheet-skills>.
