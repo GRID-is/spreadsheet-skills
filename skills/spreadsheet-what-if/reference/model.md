@@ -2,7 +2,7 @@
 
 # Model: loading, reading, writing, recalculation
 
-Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.2.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 `Model` is the entry point. It holds one or more workbooks and the shared dependency graph. Value writes recalculate automatically; formula edits go through `Workbook.editCell` and need `model.recalculate(ALL_FORMULA_CELLS)`.
 
@@ -21,13 +21,9 @@ support for cross-workbook references.
 // Wait for formula parser to load before using models
 await Model.preconditions;
 
-// Create a model from JSF (recommended)
+// Create a model from JSF
 const parsedJSF = JSON.parse(jsf);
 const model = Model.fromJSF(parsedJSF);
-
-// Alternatively, create from CSF (for backward compatibility)
-const parsedCSF = JSON.parse(csf);
-const model = Model.fromCsf(parsedCSF);
 
 // Write primitive values to cells
 model.write('A1', "Hello, World!");
@@ -64,6 +60,9 @@ static preconditions: Promise<{
     replaceWorkbookReferences: ReplaceWorkbookReferencesFn;
     replaceTableReferences: ReplaceTableReferencesFn;
     replaceNameWithError: ReplaceNameWithErrorFn;
+    qualifyUnprefixedAddresses: QualifyUnprefixedAddressesFn;
+    replaceNames: ReplaceNamesFn;
+    replaceRefsOnSort: ReplaceRefsOnSortFn;
   }>
 ```
 
@@ -200,7 +199,7 @@ Evaluate an AST node.
 This wraps the `evaluateASTNodeUnbound` function as a `Model` method, just
 to enable calling it via evaluation context to dodge circular imports.
 
-### Model.fromCsf()
+### Model.fromCsf() (deprecated)
 
 ```ts
 static fromCsf(csf: WorkbookCSF, options?: AddWorkbookOptions): Model
@@ -345,7 +344,7 @@ static empty(filename?: string): Model
 Create an empty {@link Model} instance with a single blank workbook and worksheet.
 
 This is a convenience method for creating a new Model from scratch without needing to
-provide CSF data. The resulting model contains one workbook with one empty worksheet
+provide workbook data. The resulting model contains one workbook with one empty worksheet
 named "Sheet1".
 
 - `filename`: The name to assign to the empty workbook
@@ -436,9 +435,6 @@ addWorkbook(data: JSF, options?: AddWorkbookOptions): Workbook
 Construct a workbook from the given JSF and then attach it to this model.
 
 This is just a convenience wrapper calling {@link Workbook.fromJSF} and {@link attachWorkbook}.
-
-If your workbook source is in CSF format, consider using {@link Model.fromCsf} instead,
-or if you have multiple CSF workbooks, use {@link Workbook.fromCsf} and {@link attachWorkbook}.
 
 - `data`: The workbook data in JSF format
 - `options`: Configuration options for the new workbook
@@ -976,6 +972,7 @@ Recalc with `CHANGED_ONLY` instead of `CHANGED_OR_VOLATILE`, leaving volatile ce
 
 ```ts
 type RecalculateOptions = {
+  /** Which cells to recalculate; {@link CHANGED_OR_VOLATILE} by default. */
   which?: WhichCellsToRecalculate;
   /** When true, deferred cells are included in this recalculation (but the
    * set of cells to defer is preserved for future recalculations). */
@@ -991,6 +988,8 @@ type RecalculateOptions = {
 ```ts
 type RecalcEvent = RecalcTriggerEvent | RecalcRootEvent | RecalcMarkDirtyEvent | RecalcEnqueueMaybeEvent | RecalcPropagateEvent | RecalcEvaluateEvent | RecalcUnreachedEvent | RecalcReorderEvent | RecalcCycleEvent
 ```
+
+An event of a recalculation, as a `recalcEvent` listener on the model receives it.
 
 ### type IterationOptions
 
@@ -1024,11 +1023,17 @@ any other.
 const CHANGED_ONLY: unique symbol
 ```
 
+As {@link CHANGED_OR_VOLATILE}, but a volatile formula cell is recalculated only if it may have
+changed.
+
 ### const CHANGED_OR_VOLATILE
 
 ```ts
 const CHANGED_OR_VOLATILE: unique symbol
 ```
+
+Recalculate the cells that may have changed since the last recalculation, and the volatile
+formula cells. The default.
 
 ## interface ModelMeta
 
@@ -1290,7 +1295,7 @@ env?: ReadonlyMap<string, MaybeBoxedFormulaArgument>
 resolveName: (name: string, sheetName?: string | null, workbookName?: string | null) => DefinedName | FormulaError
 ```
 
-Get the cell object for the given defined name (matched case-insensitively)
+Get the cell object for the given defined name (matched by `definedNameKey`)
 in the indicated scope or in this context. If `sheetName` is given, then
 only sheet-scoped defined names will be considered, not workbook-scoped
 defined names. If this context permits cross-workbook name resolution, then
@@ -1367,6 +1372,17 @@ Current lambda call nesting depth, incremented on each `evaluateLambda`
 entry. When it exceeds `MAX_LAMBDA_CALL_DEPTH`, the call returns #NUM!
 instead of recursing further.
 
+### lambdaCallerContext
+
+```ts
+lambdaCallerContext?: EvaluationContext
+```
+
+Set in the body of a lambda that another workbook than the calling formula's defines, where
+this context evaluates in that workbook: the context of the outermost call into such a
+lambda, which evaluates in the calling formula's workbook. The body of a lambda that the
+calling workbook defines, called from here, is evaluated in that workbook again.
+
 ### letParameterNames
 
 ```ts
@@ -1387,6 +1403,16 @@ resolveLambdaArgumentAST?: (param: LambdaParameterSymbol) => ASTNode | undefined
 Look up an argument expression AST of a lambda call by parameter symbol.
 This exists in the context of finding references in a specific lambda call.
 
+### lambdaArgumentWorkbookName
+
+```ts
+lambdaArgumentWorkbookName?: (param: LambdaParameterSymbol) => string | null | undefined
+```
+
+Beside `resolveLambdaArgumentAST`: look up the name of the workbook that the call passing a
+parameter its argument is evaluated in, which is where the argument expression is evaluated.
+Returns undefined for a parameter that no call in scope passes an argument.
+
 ### collectReferencesFromLambdaDefinitions
 
 ```ts
@@ -1402,6 +1428,16 @@ lambdas returning lambdas, we fall back on recording all references, in the
 lambda definition and in all arguments of the call to it, and marking them
 all conditional. That's done in a sub-context with this property set to
 true, to tell the reference analysis to descend into lambda definitions.
+
+### noteNameResolvedByReferenceOperation
+
+```ts
+noteNameResolvedByReferenceOperation?: (nameRef: Reference) => void
+```
+
+Set during reference analysis, to receive each name reference that is an operand of a range or
+intersection operation. The references found for the operation follow where the name points
+now, so the formula must be analysed again when the name is redefined.
 
 ### recurseIntoContextDependentNames
 
@@ -1461,8 +1497,7 @@ Closures that share a body but capture different arguments are visited each in t
 getWorkbookByKey: (key: number) => Workbook | undefined
 ```
 
-Get the workbook with the given dependency-graph key (based uniquely on the
-workbook name in a case-insensitive way by the `wbNameToKey` function).
+Get the workbook with the given dependency-graph key, its `keyInDepGraph`.
 
 ### isDirtyFormulaCell
 
@@ -1479,7 +1514,8 @@ evaluation context.
 evaluateAST: (ast: ASTRootNode, options: EvaluationContext) => MaybeBoxedFormulaValue
 ```
 
-Evaluate a whole formula, expressed as an AST, in this context.
+Evaluate a whole formula, expressed as an AST, in the context given as `options`, which must
+be complete: a cell's evaluation context adds no members of its own to it.
 NOTE: this must be a function, not arrow function, and be invoked on an
 evaluation context, so that it captures the correct `this` context.
 
@@ -1542,6 +1578,15 @@ withCheckAllReferences?: () => EvaluationContext | undefined
 This context with `checkAllReferences` set, if the context can provide one without copying
 itself, else undefined.
 
+### plainCopy
+
+```ts
+plainCopy?: () => EvaluationContext | undefined
+```
+
+A new plain object holding what `{ ...ctx }` would, if the context can make one faster than
+spreading it does, else undefined. Call it through {@link copyContext}.
+
 ### plain
 
 ```ts
@@ -1551,6 +1596,37 @@ plain?: boolean
 True if the formula is a plain formula (formula type `'plain'`), evaluated by Excel's
 pre-dynamic-array rules: its result never spills, and each argument's context, array or scalar,
 follows from the parameter it is passed to. Default false.
+
+### googleBranchReadWhole
+
+```ts
+googleBranchReadWhole?: boolean
+```
+
+True for an `IFS` or `SWITCH` call that a function takes as an argument it reads as a range or
+array, in a Google Sheets formula of the default type. The call then checks the size of a range
+that is its result, as in an array formula, where it would otherwise intersect one written in
+place or named with the formula's cell. Not set for the call's own arguments. Default false.
+
+### liftSpillRefs
+
+```ts
+liftSpillRefs?: boolean
+```
+
+In a plain formula, true inside an argument for a parameter that accepts an array, or a range
+and no single value. A spill reference (`A1#`) written there and given for a single value is
+then used whole, like an array. Otherwise it is intersected with the formula's row or column,
+like a range. Default false.
+
+### withLiftSpillRefs
+
+```ts
+withLiftSpillRefs?: () => EvaluationContext | undefined
+```
+
+This context with `liftSpillRefs` set, if the context can provide one without copying itself,
+else undefined.
 
 ### supportedFunctionNames
 

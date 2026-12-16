@@ -2,7 +2,7 @@
 
 # CSF types (SheetJS Common Spreadsheet Format)
 
-Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.2.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 Types accepted by `Model.fromCsf` and produced by `Workbook.toCSF`.
 
@@ -97,8 +97,6 @@ type CellCSF = {
   t?: "b" | "e" | "n" | "d" | "s" | "z";
 }
 ```
-
-Plain JavaScript objects representing cell contents.
 
 ### type TableCSF
 

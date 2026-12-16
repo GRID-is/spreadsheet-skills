@@ -2,7 +2,7 @@
 
 # Cells, values and references
 
-Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.2.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 The shape of a cell as returned by `readCell` and `readCells`, the value types formulas produce, and the helpers for A1 references and coordinates.
 
@@ -44,7 +44,7 @@ Formula type:
 ### M
 
 ```ts
-M: string | null
+get M(): string | null
 ```
 
 top-left anchor cell-id of merge-area if cell is merge
@@ -454,10 +454,11 @@ any FormulaValue except Matrix, or undefined to mean missing.
 ### type ArrayValue
 
 ```ts
-type ArrayValue = CellValue | Lambda
+type ArrayValue = NonReferenceValue | Reference
 ```
 
-Values that can be stored inside arrays
+Values that can be stored inside arrays. A reference is an element of an array of references,
+as `INDIRECT` or `OFFSET` given an array returns (see `Matrix`).
 
 ## class ValueBox
 
@@ -482,7 +483,7 @@ get metadata(): ValueBoxMetadata
 ### map()
 
 ```ts
-map<U extends ArrayValue, R extends U | Reference | Matrix | undefined>(transformFunc: (value: T) => R): R extends U ? MaybeBoxed<U> : MaybeBoxed<U> | Reference | Matrix | undefined
+map<U extends NonReferenceValue, R extends U | Reference | Matrix | undefined>(transformFunc: (value: T) => R): R extends U ? MaybeBoxed<U> : MaybeBoxed<U> | Reference | Matrix | undefined
 ```
 
 ### toString()
@@ -494,13 +495,13 @@ toString(): string
 ### ValueBox.fromValue()
 
 ```ts
-static fromValue<U extends ArrayValue, V extends MaybeBoxed<U> | Reference | Matrix | undefined>(value: V, metadata?: ValueBoxMetadata): V extends MaybeBoxed<U> ? ValueBox<U> : ValueBox<U> | Reference | Matrix | undefined
+static fromValue<U extends NonReferenceValue, V extends MaybeBoxed<U> | Reference | Matrix | undefined>(value: V, metadata?: ValueBoxMetadata): V extends MaybeBoxed<U> ? ValueBox<U> : ValueBox<U> | Reference | Matrix | undefined
 ```
 
 ### type MaybeBoxed
 
 ```ts
-type MaybeBoxed<T extends ArrayValue> = ValueBox<T> | T
+type MaybeBoxed<T extends ArrayValue> = ValueBox<Exclude<T, Reference>> | T
 ```
 
 ### type MaybeBoxedFormulaValue
@@ -522,13 +523,13 @@ Any MaybeBoxedFormulaValue, or undefined to mean missing
 ### function isBoxed()
 
 ```ts
-function isBoxed<T extends ArrayValue>(value: MaybeBoxed<T> | unknown): value is ValueBox<T>
+function isBoxed<T extends NonReferenceValue>(value: MaybeBoxed<T> | unknown): value is ValueBox<T>
 ```
 
 ### function unbox()
 
 ```ts
-function unbox<U extends ArrayValue, T extends MaybeBoxed<U> | unknown>(value: UnboxArg<T>): Unbox<T>
+function unbox<U extends NonReferenceValue, T extends MaybeBoxed<U> | unknown>(value: UnboxArg<T>): Unbox<T>
 ```
 
 ### function isCellValue()
@@ -568,6 +569,13 @@ of the top left quadrant, and `width` and `height` then specify the remaining
 quadrants, so if `populatedHeight === height`, then the bottom quadrants
 are empty, and if `populatedWidth === width`, then the rightmost quadrants
 are empty.
+
+An element may be a `Reference`: `INDIRECT({"A1:A3","B1:B3"})` is a row of two references, an
+array of references. An element is never a `Matrix`. A function that takes a range but no array
+is called once for each element, with that element's reference. Whatever reads the elements as
+values has to say what a reference reads as: the value of its top-left cell (as `SUM` reads it),
+`#VALUE!` (see `singleValueOf`), or the reference itself. A formula's result has none (see
+`withoutReferenceElements`).
 
 ### shrink()
 
@@ -1034,8 +1042,15 @@ Indicates whether or not this matrix is partially populated
 ### every()
 
 ```ts
-every(predicate: (value: MaybeBoxed<ArrayValue>) => boolean): boolean
+every(predicate: (value: MaybeBoxed<ArrayValue>) => boolean, defaultsOnly?: boolean): boolean
 ```
+
+Whether every element fulfils a predicate.
+
+- `predicate`: the test of an element
+- `defaultsOnly`: true to test only the elements outside the populated area
+
+Returns: true if no element tested fails the predicate
 
 ### permuteRows()
 
@@ -1099,13 +1114,18 @@ as well. `permutation = [0, 3, 1, 2]` is equivalent to:
 trimBottom(): void
 ```
 
-### hasDefaultValueFulfilling()
+### hasDefaultValueFulfilling() (deprecated)
 
 ```ts
 hasDefaultValueFulfilling(predicate: (value: MaybeBoxed<ArrayValue>) => boolean): boolean
 ```
 
-Does this Matrix have a default value which fulfills the given predicate?
+Does this Matrix have a default value which fulfills the given predicate? Ignores the corner
+default value when both a default row and a default column are set.
+
+- `predicate`: The test to apply to each default value.
+
+Returns: Whether a default value in use fulfills the predicate.
 
 ### applyTrim()
 
@@ -1157,11 +1177,28 @@ readonly ownParameterSymbols: DefaultMap<string, LambdaParameterSymbol>
 readonly letScope: LambdaLetScope | null
 ```
 
+### workbookName
+
+```ts
+readonly workbookName: string | null
+```
+
+The name of the workbook whose formula defines this lambda; null if unknown, or if the formula
+is in no workbook. The lambda's body is evaluated in that workbook, whichever workbook calls
+the lambda.
+
 ### new Lambda()
 
 ```ts
-constructor(parameterNames: string[], expression: ASTRootNode, outer?: LambdaBindings | null, parameterSymbols?: Map<string, LambdaParameterSymbol> | null, letScope?: LambdaLetScope | null)
+constructor(parameterNames: string[], expression: ASTRootNode, outer?: LambdaBindings | null, parameterSymbols?: Map<string, LambdaParameterSymbol> | null, letScope?: LambdaLetScope | null, workbookName?: string | null)
 ```
+
+- `parameterNames`: the names of the lambda's parameters
+- `expression`: the lambda's body
+- `outer`: the parameter bindings of the enclosing lambdas
+- `parameterSymbols`: the symbols of the lambda's parameters; by default, new ones
+- `letScope`: the name resolution of the `LET` scope in which the lambda is defined
+- `workbookName`: the name of the workbook whose formula defines the lambda
 
 ### call()
 
@@ -1183,9 +1220,11 @@ static fromAST(ast: ASTLambdaNode, outer?: LambdaBindings | null, ctx?: Evaluati
 
 - `ast`: the lambda definition
 - `outer`: the parameter bindings of the enclosing lambdas
-- `ctx`: the context in which the lambda is defined, to resolve names in its `LET` scope
+- `ctx`: the context in which the lambda is defined, whose `LET` scope resolves the names
+in its body, and whose workbook its body is evaluated in
 
-Returns: the lambda, bound to `outer` and to the `LET` scope of `ctx` where there is one
+Returns: the lambda, bound to `outer`, to the `LET` scope of `ctx` where there is one, and to
+the workbook of `ctx`
 
 ### withBoundArgs()
 
@@ -1196,7 +1235,7 @@ withBoundArgs(outer?: LambdaBindings | null, letScope?: LambdaLetScope | null): 
 - `outer`: the parameter bindings of the enclosing lambdas
 - `letScope`: the name resolution of the `LET` scope in which the lambda is defined
 
-Returns: a lambda with this one's parameters and body, bound to `outer` and `letScope`
+Returns: a lambda with this one's parameters, body and workbook, bound to `outer` and `letScope`
 
 ### toString()
 
@@ -1372,7 +1411,8 @@ readonly fromText: boolean
 
 True if `INDIRECT` built this reference from text. A defined name reached that way resolves
 its unanchored coordinates as if from `A1`, i.e. as stored, from every referencing cell, where
-the same name referenced directly resolves them against the referencing cell.
+the same name referenced directly resolves them against the referencing cell. Such a name is
+a defined name even where a `LET` variable in scope has that name.
 
 ### spillsInGoogle
 
@@ -1380,10 +1420,27 @@ the same name referenced directly resolves them against the referencing cell.
 readonly spillsInGoogle: boolean
 ```
 
-True if, in Google Sheets mode, a call of a function such as `INDIRECT` or `OFFSET`, or a `LET`
-expression, returned this reference. A Google Sheets formula of the default type spills such a
-reference that is its result, and `IFS` and `SWITCH` check its size, where a range written in
-place is intersected with the formula's cell.
+True if, in Google Sheets mode, this reference is one of:
+
+- the result of a `LET` expression, or of a call of a function such as `INDIRECT` or `INDEX`
+- a range with such a call as an endpoint
+- a range passed to a lambda
+
+A Google Sheets formula of the default type spills such a reference that is its result,
+`IFERROR` and `IFNA` read it whole, and `IFS` and `SWITCH` check its size, where a range written
+in place is intersected with the formula's cell.
+
+### fromSpillOperator
+
+```ts
+readonly fromSpillOperator: boolean
+```
+
+True if this is a spill reference written in a plain formula, as in `A1#`, where the formula
+uses it. A plain formula uses such a reference whole in places where it intersects a range
+written out (see `EvaluationContext.liftSpillRefs`). A reference that a call, a reference
+operator, a name or a LET variable hands on is not marked, even where it came from a spill
+reference.
 
 ### workbookName
 
@@ -1465,7 +1522,7 @@ Returns: a reference to the name
 ### new Reference()
 
 ```ts
-constructor(ref: string | Reference | Range | ParsedReference, { sheetName, sheetNameEnd, workbookName, dynamic, nonValue, conditional, fromBranch, outsideLet, mayBeCalled, argumentOfCalls, fromText, spillsInGoogle, trim, ctx }?: ReferenceOptions)
+constructor(ref: string | Reference | Range | ParsedReference, { sheetName, sheetNameEnd, workbookName, dynamic, nonValue, conditional, fromBranch, outsideLet, mayBeCalled, argumentOfCalls, fromText, spillsInGoogle, fromSpillOperator, trim, ctx }?: ReferenceOptions)
 ```
 
 - `ref`: a cell address or name, or another `Reference` (copy) or `Range`, or a
@@ -1482,6 +1539,7 @@ constructor(ref: string | Reference | Range | ParsedReference, { sheetName, shee
 - `options.mayBeCalled`
 - `options.argumentOfCalls`
 - `options.spillsInGoogle`
+- `options.fromSpillOperator`
 - `options.trim`
 - `options.ctx`
 
@@ -1676,6 +1734,14 @@ markSpillsInGoogle(): Reference
 
 Returns: a copy marked {@link spillsInGoogle}, or this same instance if it is already marked
 
+### withoutSpillOperatorMark()
+
+```ts
+withoutSpillOperatorMark(): Reference
+```
+
+Returns: a copy without the {@link fromSpillOperator} mark, or this same instance if it has none
+
 ### markFromBranch()
 
 ```ts
@@ -1704,13 +1770,13 @@ Returns: the reference narrowed to what the trim leaves, or `#REF!` if that is n
 ### resolveSingle()
 
 ```ts
-resolveSingle(): ArrayValue
+resolveSingle(): NonReferenceValue
 ```
 
 ### resolveSingleBoxed()
 
 ```ts
-resolveSingleBoxed(): MaybeBoxed<ArrayValue>
+resolveSingleBoxed(): MaybeBoxed<NonReferenceValue>
 ```
 
 ### resolveWorkbookAndSheet()
@@ -1815,8 +1881,8 @@ as part of the area; see `WorkSheet.missingCellRefRegion`
 - `blankMargin`: if given, the matrix may leave out a margin of blank cells; see
 {@link BlankMargin}
 
-Returns: the matrix, or an error: `#REF!` for a trim that leaves no cells, outside Google Sheets
-mode
+Returns: the matrix, known to have no reference element, or an error: `#REF!` for a trim
+that leaves no cells, outside Google Sheets mode
 
 ### resolveRange()
 
@@ -1923,6 +1989,9 @@ value, and thus consider it up-to-date and not propagate recalculation to
 dependents ... so recalculation may incorrectly fail to update those
 dependent cells.
 
+A name whose formula is evaluated here resolves to `#NAME?` where that evaluation asks for the
+name again from the same origin, since evaluating it there would recurse without end.
+
 - `opts`: the evaluation context, if not this.ctx
 
 Returns: resolved: the result of evaluating the named formula (`#NAME?` if
@@ -1933,7 +2002,7 @@ was resolved
 ### resolveToNonName()
 
 ```ts
-resolveToNonName(opts?: EvaluationContext): MaybeBoxed<ArrayValue> | A1Reference | MultiAreaReference | Matrix
+resolveToNonName(opts?: EvaluationContext): MaybeBoxed<NonReferenceValue> | A1Reference | MultiAreaReference | Matrix
 ```
 
 Resolve this name reference (if that's what this is) and evaluate its formula, and if that yields a name reference,
@@ -2598,6 +2667,8 @@ Each note is linked to a single cell and contains plain text content.
 locallyScopedNames: Record<string, DefinedName>
 ```
 
+The defined names scoped to this sheet, by `definedNameKey`.
+
 ### new Sheet()
 
 ```ts
@@ -2801,7 +2872,8 @@ unmergeCells(rangeStr: string): void
 ```
 
 Unmerge cells. Any existing merge that overlaps the given range is fully
-removed. If no merges overlap, this is a no-op.
+removed, and each spill that only those merges blocked lands. If no merges
+overlap, this is a no-op.
 
 - `rangeStr`: range in A1 notation, e.g. "A1:B2"
 

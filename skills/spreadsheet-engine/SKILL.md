@@ -278,7 +278,7 @@ name to get its exact signature and JSDoc.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-engine@19.1.1`
+- `@grid-is/spreadsheet-engine@19.2.1`
 <!-- /generated:versions -->
 
 The engine is under continuous development. Before relying on a method:

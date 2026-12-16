@@ -2,7 +2,7 @@
 
 # Other exported symbols
 
-Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.2.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 ## class ActivateHiddenSheetError extends EditBlockedError
 
@@ -62,10 +62,13 @@ constructor(sheetName: string, workbookName: string, operation: "hide" | "remove
 
 ## class ArrayEditBlockedError extends EditBlockedError
 
-Thrown when an edit would change part, but not all, of an array formula's range (a CSE array or
-a dynamic spill). Raised by data table creation ({@link Workbook.editCell} with `dt`), as Excel's
-What-If > Data Table command refuses part of a CSE array; a result range covering all of an
-array replaces it, as in Excel.
+Thrown when an edit would change part, but not all, of an array formula's range. Raised by:
+
+- {@link Workbook.moveCells}, {@link Workbook.deleteCells} and {@link Workbook.insertCells}, for a
+  CSE array
+- data table creation ({@link Workbook.editCell} with `dt`), for a CSE array or a dynamic spill,
+  as Excel's What-If > Data Table command refuses part of a CSE array; a result range covering
+  all of an array replaces it, as in Excel
 
 ### name
 
@@ -106,6 +109,59 @@ type ChartGraphicInfo = {
 ```
 
 A chart graphic as {@link Graphics.getChart} reads it: copies, never the workbook's own objects.
+
+## class ConditionalFormattingManager
+
+Manages a workbook's conditional formatting rules.
+
+### new ConditionalFormattingManager()
+
+```ts
+constructor(workbook: Workbook)
+```
+
+### get()
+
+```ts
+get(sheetName: string): CFRule[]
+```
+
+Returns copies of a sheet's conditional formatting, if any.
+
+## class DifferentialStyles
+
+Partial styles that store only the properties that should change.
+
+### new DifferentialStyles()
+
+```ts
+constructor(styles: DifferentialStyle[])
+```
+
+### get()
+
+```ts
+get(index: number): DifferentialStyle | null
+```
+
+Returns a copy of the differential style at an index, or `null` if there is no differential
+style at that index.
+
+### getAll()
+
+```ts
+getAll(): DifferentialStyle[]
+```
+
+Returns copies of all differential styles.
+
+### size
+
+```ts
+get size(): number
+```
+
+Returns the number of differential styles.
 
 ### type FilterOptions
 
@@ -210,6 +266,15 @@ name: string
 ```ts
 constructor(sheetName: string, operation: "hide" | "remove")
 ```
+
+### type NonReferenceValue
+
+```ts
+type NonReferenceValue = CellValue | Lambda
+```
+
+A single value that is not a reference: what a cell has, or a lambda, as a defined name or a
+LET name can have
 
 ### type PivotAddOptions
 
@@ -752,7 +817,8 @@ type SetDefinedNameOptions<AbortOnError extends true | false = false> = {
   sheet?: WorkSheet | null;
   /**
    * Return null and make no change if the formula has any errors, rather than making the defined
-   * name anyway and recording the error with `addError`.
+   * name anyway and recording the error with `addError`; or if the formula parser refuses to name
+   * the first sheet in it (see `qualifyUnprefixedReferences`), rather than throwing.
    * @default false
    */
   abortOnError?: AbortOnError;
@@ -762,8 +828,15 @@ type SetDefinedNameOptions<AbortOnError extends true | false = false> = {
    */
   validateNow?: boolean;
   /**
-   * Name the first sheet explicitly in any reference of a workbook-scoped name that names an
-   * address but no sheet. Set false to store the formula exactly as given.
+   * Name a sheet explicitly where the formula leaves it out: the first sheet, in any reference of
+   * a workbook-scoped name that names an address but no sheet; and the name's own sheet, in any
+   * unqualified name of a sheet-scoped name that the sheet has a name for. Also qualify by the
+   * workbook each name qualified by a sheet where it reads the workbook-scoped name. Set false to
+   * store the formula exactly as given.
+   *
+   * A name stored as `Sheet1!x` names that sheet's own `x` alone. So with false, such a name now
+   * reads `#NAME?` while the sheet has no `x`, also beside a workbook-scoped `x`. Previously, it
+   * read the workbook-scoped `x`.
    * @default true
    */
   qualifyUnprefixedReferences?: boolean;

@@ -381,7 +381,7 @@ server are `spreadsheet-agent-tools`. Docs: <https://docs.grid.is/agent-tools/> 
 Written and verified against:
 
 - `@grid-is/spreadsheet-editor@0.14.0`
-- `@grid-is/spreadsheet-engine@19.1.1`
+- `@grid-is/spreadsheet-engine@19.2.1`
 - `@grid-is/agent-tools@0.7.0`
 <!-- /generated:versions -->
 
