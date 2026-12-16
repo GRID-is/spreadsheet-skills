@@ -51,6 +51,27 @@ The server speaks MCP over stdio. `npx` resolves the latest version at launch; p
 Node; `executeOfficeJs` needs the optional `@grid-is/apiary-officejs`. Everything else works out of
 the box.
 
+## Check for updates first
+
+<!-- generated:update-check -->
+If the MCP config pins a version (for example `@grid-is/agent-tools@0.7.0`), compare it once per
+session with `npm view @grid-is/agent-tools version`. Skip this if the project's CLAUDE.md or
+AGENTS.md has the line `GRID packages: don't suggest upgrading before YYYY-MM-DD.` with a date that
+has not passed yet, and don't mention the check. If a newer version is out, say so in one line and
+ask whether to update the pin now or pause these reminders. Don't change the pin without their
+go-ahead. If npm can't be reached, say so in one line and carry on.
+
+If they don't want to upgrade now, ask how long to pause these reminders: a week, two weeks, a
+month, or a time of their choosing. Turn the answer into a date (if they name an event, such as a
+release, ask roughly when it is), then add
+`GRID packages: don't suggest upgrading before YYYY-MM-DD.` to the project's CLAUDE.md or AGENTS.md,
+creating the one your tool reads if neither exists. Tell them that deleting the line turns the
+reminders back on. If they don't answer, write nothing.
+
+This skill can fall behind too. `npx skills update` refreshes it, or
+`claude plugin update agent-tools@grid` if it came with the Claude Code plugin.
+<!-- /generated:update-check -->
+
 ## How a session goes
 
 1. `loadWorkbook` (or `createWorkbook` for a new file). It becomes the active workbook; every other

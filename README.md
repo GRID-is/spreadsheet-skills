@@ -114,12 +114,16 @@ changed.
 ```sh
 npm install
 npm run update-packages   # latest @grid-is packages
-npm run sync              # regenerate reference files, catalogue and version stamps
+npm run sync              # regenerate reference files, catalogue, version stamps and update checks
 npm run lint              # identifiers in code fences, frontmatter, em dashes
 ```
 
-Each skill also tells the agent to check the installed package version and to read the package's
-own `.d.ts` or <https://docs.grid.is> when it is newer than the skill.
+Each skill also tells the agent to check npm once per session for newer GRID packages, tell the user
+in one line when the project is behind, and ask before upgrading. If the user says not now, the agent
+asks how long to pause the reminders and records the date in the project's CLAUDE.md or AGENTS.md.
+Projects that already get upgrade pull requests from Dependabot or Renovate are not reminded.
+The skill itself refreshes with `npx skills update`. When the installed package is newer than the skill, the agent reads the
+package's own `.d.ts` or <https://docs.grid.is> instead.
 
 Licence
 -------
