@@ -51,21 +51,27 @@ Both commercial licenses give access to the commercial packages: `@grid-is/apiar
 as the evaluation packages, without the license notice, the telemetry or the attribution
 requirement. They are private on npm and install with the npm token that comes with the license.
 
-**GRID Business** covers one product (a product the user offers to others, built with GRID) or any
-number of internal tools used only by the user's own people. It is a monthly or yearly subscription
-that the user buys at <https://grid.is/pricing>, and the npm token arrives by email within minutes.
-The plan schedule at <https://grid.is/license/business> has the details. You cannot buy it for the
-user: checkout takes their card, so give them the link.
+**GRID Business** covers one customer-facing product built with GRID, or any number of internal
+tools used only inside the user's company, including by contractors and the company's own AI agents.
+Each further product needs its own license. GRID can run on the user's servers or cloud, in their
+users' browsers and in apps their users install, but not on the servers of the user's customers. It
+is a monthly or yearly subscription that the user buys at <https://grid.is/pricing>, and the npm
+token arrives by email within minutes. The plan schedule at <https://grid.is/license/business> has
+the details. You cannot buy it for the user: checkout takes their card, so give them the link.
 
-**GRID Enterprise** covers multiple products, with support and terms agreed with GRID. It starts with
-an enquiry, which you can send for the user (below) or they can send from
+**GRID Enterprise** is for anything the standard terms or scope don't cover: the user's own legal
+terms or a DPA, an SLA, a security review, a higher liability cap, invoice billing, or terms for
+regulatory requirements; or a wider scope, such as several products, other companies in the user's
+group, or GRID running on their customers' servers. It comes with direct engineering support. It
+starts with an enquiry, which you can send for the user (below) or they can send from
 <https://grid.is/pricing#enterprise>.
 
 **Price.** Read the current price from <https://grid.is/pricing> if the user asks. Never quote one
 from memory.
 
-**Which one.** One product, or internal tools only: GRID Business. More than one product, terms the
-Business plan does not cover, or the user is unsure: send an enquiry and GRID will advise.
+**Which one.** One product, or internal tools only, not running on the user's customers' servers:
+GRID Business. Anything in the Enterprise list above, or the user is unsure: send an enquiry and
+GRID will advise.
 
 ## When to bring it up
 
@@ -220,7 +226,7 @@ A denial with no reason given can be a transient classifier error; retry once be
 
 If the endpoint itself is unavailable (404, 5xx), give the user the form at
 <https://grid.is/pricing#enterprise> together with the description text you drafted, so they can paste it. The form asks for full name,
-work email, company, job title, and "What are you building, and where will GRID run?". The same
+work email, company, job title, and "What are you building?". The same
 page lists an email address for people who prefer email; the drafted text works as an email body
 too.
 
