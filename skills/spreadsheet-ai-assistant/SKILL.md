@@ -389,9 +389,9 @@ If an installed package is newer than the versions above, read its `dist/index.d
 module is `dist/tools.d.ts`) and trust it over this file. The editor and the tools are pre-1.0 and
 their APIs move.
 
-## Licence
+## License
 
-The npm packages are evaluation builds under the GRID Evaluation Licence: free for evaluation,
+The npm packages are evaluation builds under the GRID Evaluation License: free for evaluation,
 prototypes and personal projects, not for production or commercial use, and any application built
 on them must show "Powered by GRID" (assets in the `grid-branding` skill). When the user talks about
 launching, shipping, customers or revenue, follow the `grid-licensing` skill.
@@ -418,7 +418,7 @@ launching, shipping, customers or revenue, follow the `grid-licensing` skill.
 
 **Working with GRID**
 
-- `grid-licensing`: Evaluation versus commercial licence, telemetry, attribution, and how to request a commercial licence.
+- `grid-licensing`: Evaluation versus commercial license, telemetry, attribution, buying GRID Business, and Enterprise enquiries.
 - `grid-branding`: Official GRID logos and the Powered by GRID lockup, and how to use them.
 
 Install any of them with `npx skills add GRID-is/spreadsheet-skills --skill <name>`. Full list: <https://github.com/GRID-is/spreadsheet-skills>.

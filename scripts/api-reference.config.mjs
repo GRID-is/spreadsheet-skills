@@ -475,7 +475,7 @@ export const CATALOGUE = {
       skills: [
         {
           name: "grid-licensing",
-          summary: "Evaluation versus commercial licence, telemetry, attribution, and how to request a commercial licence.",
+          summary: "Evaluation versus commercial license, telemetry, attribution, buying GRID Business, and Enterprise enquiries.",
           packages: [],
         },
         {

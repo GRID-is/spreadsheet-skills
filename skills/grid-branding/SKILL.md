@@ -1,6 +1,6 @@
 ---
 name: grid-branding
-description: Official GRID logos and the "Powered by GRID" lockup for applications built with GRID's spreadsheet packages (@grid-is/spreadsheet-engine, spreadsheet-viewer, spreadsheet-editor, agent-tools). Use when adding a GRID logo, wordmark, "Powered by GRID" badge or attribution notice to a UI, footer, About screen, README or slide, or when the evaluation licence's attribution requirement comes up. Covers which asset to use on light and dark backgrounds, where to get the SVGs, and the rules for using them.
+description: Official GRID logos and the "Powered by GRID" lockup for applications built with GRID's spreadsheet packages (@grid-is/spreadsheet-engine, spreadsheet-viewer, spreadsheet-editor, agent-tools). Use when adding a GRID logo, wordmark, "Powered by GRID" badge or attribution notice to a UI, footer, About screen, README or slide, or when the evaluation license's attribution requirement comes up. Covers which asset to use on light and dark backgrounds, where to get the SVGs, and the rules for using them.
 ---
 
 # GRID branding
@@ -32,9 +32,9 @@ stable address.
   specify a minimum size or clear space; around 24 to 32 px tall works for a footer.
 - Link the mark to <https://grid.is>.
 
-## Attribution under the evaluation licence
+## Attribution under the evaluation license
 
-The GRID Evaluation License v1.1, which the npm packages install under, requires every application,
+The GRID Evaluation License v1.3, which the npm packages install under, requires every application,
 prototype or demo built on them to display a "Powered by GRID" notice (section 2.3). The rules:
 
 - **Placement:** visible to all users, for example the footer, an About or credits screen, or next
@@ -43,8 +43,8 @@ prototype or demo built on them to display a "Powered by GRID" notice (section 2
   surrounding interface text, or the official logo from the press kit.
 - **Prominence:** not hidden, obscured or made less visible than the elements around it.
 
-Commercial licences do not require attribution. An alternative placement or format can be agreed by
-writing to legal@grid.is. For everything else about licences see the `grid-licensing` skill.
+Commercial licenses do not require attribution. An alternative placement or format can be agreed by
+writing to legal@grid.is. For everything else about licenses see the `grid-licensing` skill.
 
 ## Example
 
@@ -90,7 +90,7 @@ surrounding text:
 
 **Working with GRID**
 
-- `grid-licensing`: Evaluation versus commercial licence, telemetry, attribution, and how to request a commercial licence.
+- `grid-licensing`: Evaluation versus commercial license, telemetry, attribution, buying GRID Business, and Enterprise enquiries.
 
 Install any of them with `npx skills add GRID-is/spreadsheet-skills --skill <name>`. Full list: <https://github.com/GRID-is/spreadsheet-skills>.
 <!-- /generated:catalogue -->
