@@ -2,7 +2,7 @@
 
 # Styles, number formats, comments, notes, tables, themes
 
-Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.3.0` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 Cell formatting is read through `cell.style` and written with `Workbook.editCell` (the `s` field) or the managers below. Threaded comments, legacy notes, Excel tables and the workbook theme each have a manager on the workbook.
 
@@ -153,10 +153,18 @@ readonly named: NamedStyles
 
 Named-style CRUD. See {@link NamedStyles}.
 
+### differential
+
+```ts
+readonly differential: DifferentialStyles
+```
+
+Partial styles that store only the properties that should change.
+
 ### new StyleManager()
 
 ```ts
-constructor(initialStyles?: StyleRelaxed[], initialNamedStyles?: Record<string, NamedStyle>)
+constructor(initialStyles?: StyleRelaxed[], initialNamedStyles?: Record<string, NamedStyle>, initialDifferentialStyles?: DifferentialStyle[])
 ```
 
 Create a new StyleManager.
@@ -453,7 +461,7 @@ setter methods (`set`, `setColorScheme`, `setMajorFont`, `setMinorFont`,
 ### new ThemeManager()
 
 ```ts
-constructor(theme?: Theme)
+constructor(theme?: Theme, themeId?: string)
 ```
 
 ### get()
@@ -597,6 +605,8 @@ add(sheetName: string, comment: AddCommentInput): ThreadedComment
 Add a new threaded comment to the given sheet.
 The comment's `person` (and any mentioned persons in `runs`) are
 auto-registered into the workbook's `people` list if not already present.
+If `id` is given, the comment keeps it; otherwise it gets a new one. To restore a deleted
+thread, add the parent first, then each reply with its own `id` and `parentId`.
 
 Returns: the created ThreadedComment
 
@@ -722,6 +732,7 @@ Delete a note from the given sheet.
 
 ```ts
 type AddCommentInput = Omit<ThreadedComment, "id" | "personId" | "runs"> & {
+  id?: string;
   person: Person;
   runs?: (MentionRunInput | HyperlinkTextRun)[];
 }
@@ -729,7 +740,7 @@ type AddCommentInput = Omit<ThreadedComment, "id" | "personId" | "runs"> & {
 
 Input for creating a threaded comment via {@link CommentsManager.add}.
 
-Accepts `ref`, `text`, `person`, and optionally `parentId`, `datetime`,
+Accepts `ref`, `text`, `person`, and optionally `id`, `parentId`, `datetime`,
 `resolved`, and `runs` (with inline person objects for mentions).
 
 ## class TableManager implements TableHost
@@ -756,6 +767,7 @@ adjustTableRefsForRowShift(sheetName: string, atRow: number, count: number, opti
     leftCol?: number;
     rightCol?: number;
     exclude?: Table;
+    grown?: Table[];
   }): boolean
 ```
 
@@ -770,6 +782,7 @@ columns are fully contained within [leftCol, rightCol] are affected
 partially overlap are skipped to avoid misaligning their non-shifted
 columns.
 - `options.exclude`: A table to skip (the one performing the edit).
+- `options.grown`: Passed on to {@link adjustTableForRowEdit}.
 
 Returns: true if any table's ref was adjusted or any table was removed,
 in which case a recalculation is in order.
@@ -777,7 +790,7 @@ in which case a recalculation is in order.
 ### adjustTableForRowEdit()
 
 ```ts
-adjustTableForRowEdit(table: Table, atRow: number, count: number): boolean
+adjustTableForRowEdit(table: Table, atRow: number, count: number, grown?: Table[]): boolean
 ```
 
 Adjust one table's ref after rows are inserted or deleted on its sheet,
@@ -786,6 +799,8 @@ removing the table when the deletion swallows it entirely.
 
 - `atRow`: 0-based row where the structural edit starts
 - `count`: Positive for insertion, negative for deletion.
+- `grown`: Takes the table if the insertion adds rows to it, for
+{@link fillRowsAddedTo}.
 
 Returns: true if the table's ref was adjusted or the table was removed.
 
@@ -989,20 +1004,21 @@ appendRow(values?: CellValue[]): number
 ```
 
 Append a data row to the table: shifts cells within the table's column
-range, expands the table ref, and writes the supplied cell values
-(blanking any unset columns within the table width).
+range, expands the table ref, and writes the supplied cell values. A
+column given no value, or null, is blank, unless it is a calculated
+column (one with a `formula` in the table's definition), which takes
+that formula. A relative reference in the formula is shifted to the new
+row.
 
 Uses column-scoped `moveCells` rather than full-row `insertRows` so
 that sibling tables on the same sheet in non-overlapping columns are
 not affected.
 
-Recalculation is deferred: the caller must call
-`model.recalculate(ALL_FORMULA_CELLS)` afterward. A full recalc
-(not incremental) is needed because the dependency graph does not
-yet have edges for the newly expanded table range, so structured
-references like `=SUM(Table[Column])` will not update incrementally.
+Recalculation is deferred: the caller must call `model.recalculate()`
+afterward.
 
-- `values`: A single row of cell values, e.g. ['Alice', 95000]
+- `values`: A single row of cell values, e.g. ['Alice', 95000]. A value
+given for a calculated column is written in place of its formula.
 
 Returns: Zero-based index of the newly added row within the data body
 
@@ -1013,11 +1029,11 @@ insertRow(index: number, values?: CellValue[]): number
 ```
 
 Insert a data row at the given position within the data body.
-Shifts existing rows down.
+Shifts existing rows down. The new row's cells are written as
+{@link appendRow} writes them.
 
-Recalculation is deferred: the caller must call
-`model.recalculate(ALL_FORMULA_CELLS)` afterward. See
-{@link appendRow} for why a full recalc is needed.
+Recalculation is deferred: the caller must call `model.recalculate()`
+afterward.
 
 - `index`: Zero-based position within the data body
 - `values`: A single row of cell values

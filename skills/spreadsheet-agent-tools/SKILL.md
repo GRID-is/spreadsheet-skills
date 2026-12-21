@@ -209,7 +209,7 @@ Docs: <https://docs.grid.is/agent-tools/>.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/agent-tools@0.7.0`
+- `@grid-is/agent-tools@0.7.2`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/agent-tools` is newer than the version above, read

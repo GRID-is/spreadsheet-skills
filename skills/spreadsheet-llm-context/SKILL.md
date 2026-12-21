@@ -179,8 +179,8 @@ For loading files and reading cells, see the `spreadsheet-engine` skill.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-engine@19.1.1`
-- `@grid-is/agent-tools@0.7.0`
+- `@grid-is/spreadsheet-engine@19.3.0`
+- `@grid-is/agent-tools@0.7.2`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/spreadsheet-engine` is newer than the version above, grep
