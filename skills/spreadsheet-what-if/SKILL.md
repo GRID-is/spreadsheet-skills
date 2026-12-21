@@ -171,9 +171,9 @@ If the installed `@grid-is/spreadsheet-engine` is newer than the version above, 
 `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` and trust it over this file. Without an
 installed copy, read <https://docs.grid.is/spreadsheet-engine/>.
 
-## Licence and attribution
+## License and attribution
 
-The npm package is an evaluation build under the GRID Evaluation Licence: free for evaluation,
+The npm package is an evaluation build under the GRID Evaluation License: free for evaluation,
 prototypes and personal projects, not for production or commercial use, and any application built
 with it must show "Powered by GRID" (assets in the `grid-branding` skill). When the user talks about
 launching, shipping, customers or revenue, follow the `grid-licensing` skill.
@@ -200,7 +200,7 @@ launching, shipping, customers or revenue, follow the `grid-licensing` skill.
 
 **Working with GRID**
 
-- `grid-licensing`: Evaluation versus commercial licence, telemetry, attribution, and how to request a commercial licence.
+- `grid-licensing`: Evaluation versus commercial license, telemetry, attribution, buying GRID Business, and Enterprise enquiries.
 - `grid-branding`: Official GRID logos and the Powered by GRID lockup, and how to use them.
 
 Install any of them with `npx skills add GRID-is/spreadsheet-skills --skill <name>`. Full list: <https://github.com/GRID-is/spreadsheet-skills>.

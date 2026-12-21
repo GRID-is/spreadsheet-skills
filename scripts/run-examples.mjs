@@ -37,12 +37,13 @@ const TIMEOUT_MS = 60_000;
 const only = process.argv.slice(2);
 const FENCE = /^```(?:js|mjs) (setup|run|standalone)\b[^\n]*\n([\s\S]*?)^```/gm;
 
-// The engine prints its evaluation-licence banner on import. Hide it from
-// failure output, and keep minified stack lines readable.
+// The engine prints its evaluation-license banner on import. Hide it from
+// failure output, and keep minified stack lines readable. Older releases spell
+// it "Licence" and link grid.is/license, newer ones "License" and grid.is/pricing.
 const clean = (text) =>
   text
     .split("\n")
-    .filter((line) => !/GRID Spreadsheet Engine|Evaluation Licence|non-production use|grid\.is\/license/.test(line))
+    .filter((line) => !/GRID Spreadsheet Engine|Evaluation Licen[cs]e|non-production use|grid\.is\/(license|pricing)/.test(line))
     .map((line) => (line.length > 200 ? line.slice(0, 200) + " …" : line))
     .join("\n")
     .trim();

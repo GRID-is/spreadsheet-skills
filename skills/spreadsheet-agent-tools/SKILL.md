@@ -169,14 +169,16 @@ than aliasing.
 
 ## Running on a licensed engine
 
-With a commercial licence, point the engine's package name at the licensed build with an npm
-override; the tools, the editor and the viewer then all run on it:
+With a commercial license, point the engine's package name at the licensed build with an npm
+override; the tools, the editor and the viewer then all run on it. The licensed build is private on
+npm and installs with the npm token that comes with the license (set up as in the `grid-licensing`
+skill):
 
 ```json
 "overrides": { "@grid-is/spreadsheet-engine": "npm:@grid-is/apiary@^19.0.0" }
 ```
 
-(Set the version your licence covers.) Nothing in the tools changes.
+(Set the version your license covers.) Nothing in the tools changes.
 
 ## What the tools do
 
@@ -216,7 +218,7 @@ If the installed `@grid-is/agent-tools` is newer than the version above, read
 `node_modules/@grid-is/agent-tools/dist/index.d.ts` and `dist/tools.d.ts`, or call
 `createGridTools()` and print each tool's `name` and `description`, and trust that over this file.
 
-## Licence
+## License
 
 The tools run on the evaluation build of GRID's engine, free for evaluation, prototypes and
 personal projects, not for production or commercial use, and any application built on it must show
@@ -245,7 +247,7 @@ shipping, customers or revenue, follow the `grid-licensing` skill.
 
 **Working with GRID**
 
-- `grid-licensing`: Evaluation versus commercial licence, telemetry, attribution, and how to request a commercial licence.
+- `grid-licensing`: Evaluation versus commercial license, telemetry, attribution, buying GRID Business, and Enterprise enquiries.
 - `grid-branding`: Official GRID logos and the Powered by GRID lockup, and how to use them.
 
 Install any of them with `npx skills add GRID-is/spreadsheet-skills --skill <name>`. Full list: <https://github.com/GRID-is/spreadsheet-skills>.

@@ -70,7 +70,7 @@ Skills
 
 | Skill | Use it for |
 |---|---|
-| [grid-licensing](skills/grid-licensing) | Evaluation versus commercial licence, attribution, and requesting a licence |
+| [grid-licensing](skills/grid-licensing) | Evaluation versus commercial license, attribution, buying GRID Business, and Enterprise enquiries |
 | [grid-branding](skills/grid-branding) | Official logos and the "Powered by GRID" lockup |
 
 Agent Tools plugin
@@ -125,9 +125,9 @@ Projects that already get upgrade pull requests from Dependabot or Renovate are 
 The skill itself refreshes with `npx skills update`. When the installed package is newer than the skill, the agent reads the
 package's own `.d.ts` or <https://docs.grid.is> instead.
 
-Licence
+License
 -------
 
 The skills are documentation. The packages they describe install under the
-[GRID Evaluation Licence](https://docs.grid.is/evaluation-license/); commercial use needs a
-[commercial licence](https://grid.is/license).
+[GRID Evaluation License](https://docs.grid.is/evaluation-license/); commercial use needs a
+[commercial license](https://grid.is/pricing).

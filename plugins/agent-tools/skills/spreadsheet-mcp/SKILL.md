@@ -159,7 +159,7 @@ Written and verified against:
 tool descriptions are authoritative; call the MCP `tools/list` (your client shows it) when in
 doubt, or read <https://docs.grid.is/agent-tools/tools/>.
 
-## Licence
+## License
 
 The server runs on the evaluation build of GRID's engine, free for evaluation, prototypes and
 personal projects, not for production or commercial use. When the user talks about launching,
@@ -187,7 +187,7 @@ shipping, customers or revenue, follow the `grid-licensing` skill.
 
 **Working with GRID**
 
-- `grid-licensing`: Evaluation versus commercial licence, telemetry, attribution, and how to request a commercial licence.
+- `grid-licensing`: Evaluation versus commercial license, telemetry, attribution, buying GRID Business, and Enterprise enquiries.
 - `grid-branding`: Official GRID logos and the Powered by GRID lockup, and how to use them.
 
 Install any of them with `npx skills add GRID-is/spreadsheet-skills --skill <name>`. Full list: <https://github.com/GRID-is/spreadsheet-skills>.

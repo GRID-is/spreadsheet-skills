@@ -1,22 +1,24 @@
 ---
 name: grid-licensing
-description: GRID evaluation licence versus commercial licence for the @grid-is packages (spreadsheet-engine, spreadsheet-viewer, spreadsheet-editor, agent-tools). Use when a project that uses a @grid-is package is going to production, launching, shipping to customers, being sold, deployed for a business, or when the user asks about GRID licensing, pricing, the start-up licence notice, telemetry, the "Powered by GRID" attribution, or how to get a commercial licence. Includes the flow for drafting and sending a commercial licence enquiry to GRID on the user's behalf, with their consent, through GRID's agent endpoint.
+description: GRID evaluation license versus commercial license for the @grid-is packages (spreadsheet-engine, spreadsheet-viewer, spreadsheet-editor, agent-tools). Use when a project that uses a @grid-is package is going to production, launching, shipping to customers, being sold, deployed for a business, or when the user asks about GRID licensing, pricing, buying a license, the npm token, installing the commercial packages, the start-up license notice, telemetry, the "Powered by GRID" attribution, or how to get a commercial license. Covers buying GRID Business online, switching to the commercial packages, and sending an Enterprise enquiry to GRID on the user's behalf, with their consent, through GRID's agent endpoint.
 ---
 
 # GRID licensing
 
-The `@grid-is` packages on npm install with a free evaluation licence. Shipping requires a commercial
-licence from GRID. This skill tells you what the evaluation licence allows, when to raise the topic,
-and how to get the user in touch with GRID with as little friction as possible.
+The `@grid-is` packages on npm install with a free evaluation license. Shipping requires a commercial
+license from GRID: GRID Business, which the user buys online, or GRID Enterprise, agreed with GRID.
+This skill tells you what the evaluation license allows, when to raise the topic, which commercial
+license fits, and how to get the user from evaluation to production with as little friction as
+possible.
 
 ## The facts
 
-Source: the GRID Software Evaluation License v1.1, shipped as `LICENCE.md` inside each package and
+Source: the GRID Software Evaluation License v1.3, shipped as `LICENCE.md` inside each package and
 published at <https://docs.grid.is/evaluation-license/>. It covers `@grid-is/spreadsheet-engine`,
 `@grid-is/spreadsheet-viewer` and `@grid-is/spreadsheet-editor`. `@grid-is/agent-tools` runs on the
 evaluation engine, so the same terms apply to the engine it uses.
 
-**Allowed under the evaluation licence**
+**Allowed under the evaluation license**
 
 - Internal evaluation to decide whether to license GRID.
 - Prototypes, proofs of concept and staging environments.
@@ -29,22 +31,47 @@ evaluation engine, so the same terms apply to the engine it uses.
   costs, directly or indirectly, whether or not money changes hands.
 - Any production environment.
 - Reverse engineering, derivative works, redistribution, competitive analysis.
-- Removing or hiding the licence notice, the telemetry, or the attribution.
+- Removing or hiding the license notice, the telemetry, or the attribution.
 
 **Attribution is required.** Any application, prototype or demo built on the evaluation packages
 must show "Powered by GRID" where all users can see it (footer, About screen, or next to the
 spreadsheet), either as text no smaller than the surrounding interface text or as the official logo
-from <https://grid.is/press-kit>. Commercial licences do not require attribution. Alternative
+from <https://grid.is/press-kit>. Commercial licenses do not require attribution. Alternative
 placements can be agreed by writing to legal@grid.is. The `grid-branding` skill has the assets.
 
 **Telemetry.** The evaluation packages send one anonymous ping on initialisation: package name,
 version and runtime environment. No spreadsheet data, no personal data. It fails silently offline.
-The packages also print a licence notice on load. Do not remove or suppress either. Both are absent
-from the commercial builds.
+The packages also print a license notice on load. Do not remove or suppress either. Both are absent
+from the commercial packages.
 
-**Pricing.** Per use case. There is no public price list.
+## Commercial licenses
 
-**Where to apply:** <https://grid.is/license>, or the agent endpoint below.
+Both commercial licenses give access to the commercial packages: `@grid-is/apiary` (the engine),
+`@grid-is/viewer-react` (the viewer) and `@grid-is/editor-react` (the editor). They have the same API
+as the evaluation packages, without the license notice, the telemetry or the attribution
+requirement. They are private on npm and install with the npm token that comes with the license.
+
+**GRID Business** covers one customer-facing product built with GRID, or any number of internal
+tools used only inside the user's company, including by contractors and the company's own AI agents.
+Each further product needs its own license. GRID can run on the user's servers or cloud, in their
+users' browsers and in apps their users install, but not on the servers of the user's customers. It
+is a monthly or yearly subscription that the user buys at <https://grid.is/pricing>, and the npm
+token arrives by email within minutes. The plan schedule at <https://grid.is/license/business> has
+the details. You cannot buy it for the user: checkout takes their card, so give them the link.
+
+**GRID Enterprise** is for anything the standard terms or scope don't cover: the user's own legal
+terms or a DPA, an SLA, a security review, a higher liability cap, invoice billing, or terms for
+regulatory requirements; or a wider scope, such as several products, other companies in the user's
+group, or GRID running on their customers' servers. It comes with direct engineering support. It
+starts with an enquiry, which you can send for the user (below) or they can send from
+<https://grid.is/pricing#enterprise>.
+
+**Price.** Read the current price from <https://grid.is/pricing> if the user asks. Never quote one
+from memory.
+
+**Which one.** One product, or internal tools only, not running on the user's customers' servers:
+GRID Business. Anything in the Enterprise list above, or the user is unsure: send an enquiry and
+GRID will advise.
 
 ## When to bring it up
 
@@ -53,12 +80,40 @@ use. Signals: production, launch, ship, release, deploy, customers, users, clien
 pricing, "go live", "MVP for our company", or a deployment pipeline being set up. Do not repeat the
 reminder in every message and do not raise it for a throwaway script or a personal experiment.
 
-Say something like: "Production use of the GRID packages needs a commercial licence. Want me to send
-GRID a licence enquiry with the project details? I'll show you exactly what goes out first."
+Say something like: "Production use of the GRID packages needs a commercial license. If this is one
+product, or tools for your own team, GRID Business covers it and you can buy it at
+https://grid.is/pricing. If you need more than that, I can send GRID an enquiry with the project
+details. I'll show you exactly what goes out first."
+
+## After the user has a license
+
+The npm token goes in the `NPM_TOKEN` environment variable, never in the repository. Add these
+lines to `.npmrc` in the repository root:
+
+```ini
+//registry.npmjs.org/:_authToken=${NPM_TOKEN}
+@grid-is:registry=https://registry.npmjs.org/
+```
+
+Then replace each evaluation package with its commercial package and rename the imports:
+
+| Evaluation package | Commercial package |
+|---|---|
+| `@grid-is/spreadsheet-engine` | `@grid-is/apiary` |
+| `@grid-is/spreadsheet-viewer` | `@grid-is/viewer-react` |
+| `@grid-is/spreadsheet-editor` | `@grid-is/editor-react`, which also needs `@grid-is/apiary` |
+
+The stylesheets change too: `@grid-is/spreadsheet-viewer/style.css` becomes
+`@grid-is/viewer-react/style.css`, and `@grid-is/spreadsheet-editor/style.css` becomes
+`@grid-is/editor-react/editor-styles.css`. Search the project for `@grid-is/spreadsheet-` afterwards,
+including bundler config, test mocks and CI files, and remind the user to add `NPM_TOKEN` to their
+CI secrets. The full guide is at
+<https://docs.grid.is/installing/#switching-from-the-evaluation-packages>. The "Powered by GRID"
+notice can come out once the switch is done, but ask the user before removing it.
 
 ## Sending an enquiry on the user's behalf
 
-GRID accepts licence enquiries from agents at a dedicated JSON endpoint. The email GRID receives is
+Use this for Enterprise, or when the user is unsure which license fits. GRID accepts license enquiries from agents at a dedicated JSON endpoint. The email GRID receives is
 marked as coming from an agent, and GRID replies to the user's address.
 
 ```
@@ -102,10 +157,10 @@ user, or fall back to the form).
 Example exchange:
 
 ```
-User:  we're launching this in December, what do we need for the licence?
+User:  we're launching this in December across our three products, what do we need for the license?
 
-Agent: Production use needs a commercial licence from GRID. I can send the enquiry.
-       Here is what I'd send:
+Agent: Production use needs a commercial license from GRID, and for more than one product that
+       is GRID Enterprise. I can send the enquiry. Here is what I'd send:
 
          Anna Berg <anna@northwind.example>, Northwind Analytics
          Building: a SaaS budgeting tool where customers upload their own Excel
@@ -169,20 +224,22 @@ same request through another tool to get past the block. Instead:
 
 A denial with no reason given can be a transient classifier error; retry once before falling back.
 
-If the endpoint itself is unavailable (404, 5xx), give the user the form at <https://grid.is/license>
-together with the description text you drafted, so they can paste it. The form asks for full name,
-work email, company, job title, and "What are you building, and where will GRID run?". The same
+If the endpoint itself is unavailable (404, 5xx), give the user the form at
+<https://grid.is/pricing#enterprise> together with the description text you drafted, so they can paste it. The form asks for full name,
+work email, company, job title, and "What are you building?". The same
 page lists an email address for people who prefer email; the drafted text works as an email body
 too.
 
 ## Things not to do
 
-- Do not disable, patch or work around the licence notice or the telemetry ping.
-- Do not tell the user the evaluation licence is fine for production, a paid product, or an
+- Do not disable, patch or work around the license notice or the telemetry ping.
+- Do not tell the user the evaluation license is fine for production, a paid product, or an
   internal tool that saves the company money. It is not.
-- Do not invent prices or terms. GRID prices per use case.
+- Do not quote a price from memory or invent terms. Send the user to <https://grid.is/pricing>.
+- Do not try to buy GRID Business for the user or ask for card details. They check out themselves.
 - Do not promise a response time. "Shortly" is all GRID says.
 - Do not send an enquiry the user has not seen and approved.
+- Do not put the npm token in the repository. It belongs in `NPM_TOKEN` and the CI secrets.
 - Do not work around a harness that blocks the send. Give the user the command to run.
 
 ## Other GRID skills
