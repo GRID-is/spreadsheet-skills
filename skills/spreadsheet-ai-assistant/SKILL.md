@@ -381,8 +381,8 @@ server are `spreadsheet-agent-tools`. Docs: <https://docs.grid.is/agent-tools/> 
 Written and verified against:
 
 - `@grid-is/spreadsheet-editor@0.14.0`
-- `@grid-is/spreadsheet-engine@19.1.1`
-- `@grid-is/agent-tools@0.7.0`
+- `@grid-is/spreadsheet-engine@19.3.0`
+- `@grid-is/agent-tools@0.7.2`
 <!-- /generated:versions -->
 
 If an installed package is newer than the versions above, read its `dist/index.d.ts` (the tools

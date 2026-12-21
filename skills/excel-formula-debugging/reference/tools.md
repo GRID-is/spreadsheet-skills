@@ -2,7 +2,7 @@
 
 # @grid-is/agent-tools: tool catalogue
 
-Generated from `@grid-is/agent-tools@0.7.0` by calling `createGridTools()`. 28 tools. Every tool operates on the active workbook, the one most recently loaded, created or selected. Parameter types are the JSON Schema derived from each tool's zod schema.
+Generated from `@grid-is/agent-tools@0.7.2` by calling `createGridTools()`. 28 tools. Every tool operates on the active workbook, the one most recently loaded, created or selected. Parameter types are the JSON Schema derived from each tool's zod schema.
 
 ## Workbook lifecycle
 
