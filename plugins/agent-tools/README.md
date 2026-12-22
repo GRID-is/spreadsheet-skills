@@ -29,8 +29,8 @@ codex plugin add agent-tools@grid
 ```
 
 This works in local Codex sessions. Codex with a separate executor starts the server in the
-plugin's install folder, not the project, so use the server-only setup in the `spreadsheet-mcp`
-skill with the project's absolute path there.
+plugin's install folder, not the project. For that, use the Codex executor setup in the
+`spreadsheet-mcp` skill, which names the executor and the project's path on it.
 
 ## What you get
 

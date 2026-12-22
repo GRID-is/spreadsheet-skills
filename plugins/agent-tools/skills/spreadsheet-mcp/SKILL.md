@@ -36,13 +36,19 @@ codex plugin add agent-tools@grid
 
 Codex with a separate executor starts plugin servers in the plugin's install folder, so the
 plugin's `--working-folder .` doesn't reach your project there. Add the server yourself in
-`~/.codex/config.toml` with the project's absolute path on the executor:
+`~/.codex/config.toml`, with the executor's ID and the project's absolute path on the executor as
+both `cwd` and the working folder:
 
 ```toml
 [mcp_servers.grid]
 command = "npx"
 args = ["-y", "@grid-is/agent-tools", "--working-folder", "/path/to/project"]
+environment_id = "<executor id>"
+cwd = "/path/to/project"
 ```
+
+Without `environment_id` the server runs on the host, not the executor, and without `cwd` Codex
+refuses to start it.
 
 Cursor (`.cursor/mcp.json` in the project, or the global one) and Claude Desktop
 (`claude_desktop_config.json`), and any other MCP client:
