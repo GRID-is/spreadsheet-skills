@@ -1,6 +1,6 @@
 ---
 name: spreadsheet-mcp
-description: Work with Excel .xlsx files from an AI coding agent using GRID's agent-tools MCP server (npx -y @grid-is/agent-tools). Read this before the first call to any grid MCP tool, even for a simple create or edit; it carries the conventions the tools expect for references, values and formulas. Load, create, inspect, read calculated values, edit cells and formulas, fill, format, manage sheets and rows, run formulas, what-if, goal seek, trace precedents and dependents, and save. Use when a task involves a spreadsheet file on disk, for example "open budget.xlsx", "what's in this spreadsheet", "update the assumptions and recalculate", "add a sheet", "fill this formula down", "build a financial model", "fix the errors in this workbook", "save as a new xlsx". Includes setup for Claude Code, Cursor, Claude Desktop and Codex, the full tool catalogue, and the conventions for references, values and formulas.
+description: Work with Excel .xlsx files from an AI coding agent using GRID's agent-tools MCP server. Read this before the first call to any grid MCP tool, even for a simple create or edit; it carries the conventions the tools expect for references, values and formulas. Load, create, inspect, read calculated values, edit cells and formulas, fill, format, manage sheets and rows, run formulas, what-if, goal seek, trace precedents and dependents, and save. Use when a task involves a spreadsheet file on disk, for example "open budget.xlsx", "what's in this spreadsheet", "update the assumptions and recalculate", "add a sheet", "fill this formula down", "build a financial model", "fix the errors in this workbook", "save as a new xlsx". Includes setup for Claude Code, Cursor, Claude Desktop and Codex, the full tool catalogue, and the conventions for references, values and formulas.
 compatibility: Any MCP client. The server runs on Node 20+ via npx (Node 22.13+ from agent-tools 0.8.0). Claude Code and Codex users can install it as a plugin from this repo.
 ---
 
@@ -26,11 +26,22 @@ folder):
 claude mcp add grid -- npx -y @grid-is/agent-tools --working-folder .
 ```
 
-Codex:
+Codex, in a local session (the plugin's server starts in the session folder, so `.` is that
+folder):
 
 ```sh
 codex plugin marketplace add GRID-is/spreadsheet-skills
 codex plugin add agent-tools@grid
+```
+
+Codex with a separate executor starts plugin servers in the plugin's install folder, so the
+plugin's `--working-folder .` doesn't reach your project there. Add the server yourself in
+`~/.codex/config.toml` with the project's absolute path on the executor:
+
+```toml
+[mcp_servers.grid]
+command = "npx"
+args = ["-y", "@grid-is/agent-tools", "--working-folder", "/path/to/project"]
 ```
 
 Cursor (`.cursor/mcp.json` in the project, or the global one) and Claude Desktop
@@ -55,7 +66,7 @@ elsewhere), and a path outside them is refused with a message that names them. R
 can't open your files. Earlier versions ignore the flag.
 
 The server speaks MCP over stdio. `npx` resolves the latest version at launch; pin one with
-`@grid-is/agent-tools@0.7.0` in `args`. `captureRange` renders PNGs and needs `skia-canvas` in
+`@grid-is/agent-tools@x.y.z` in `args` (versions before 0.8.0 ignore `--working-folder`). `captureRange` renders PNGs and needs `skia-canvas` in
 Node; `executeOfficeJs` needs the optional `@grid-is/apiary-officejs`. Everything else works out of
 the box.
 

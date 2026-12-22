@@ -145,8 +145,8 @@ if (analysis.status === "ok") {
 
 ## From an agent, over MCP
 
-With `@grid-is/agent-tools` running (`npx -y @grid-is/agent-tools`), the same analysis is two
-tools:
+With the `@grid-is/agent-tools` MCP server running (setup is in the `spreadsheet-mcp` skill), the
+same analysis is two tools:
 
 - `describeStructure`: sheets, data regions, header rows, and up to 50 labels per sheet (paginate
   with `labelOffset`). Call it first on any unfamiliar file.

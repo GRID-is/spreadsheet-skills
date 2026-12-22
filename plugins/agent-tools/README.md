@@ -28,6 +28,10 @@ codex plugin marketplace add GRID-is/spreadsheet-skills
 codex plugin add agent-tools@grid
 ```
 
+This works in local Codex sessions. Codex with a separate executor starts the server in the
+plugin's install folder, not the project, so use the server-only setup in the `spreadsheet-mcp`
+skill with the project's absolute path there.
+
 ## What you get
 
 - The `grid` MCP server: `loadWorkbook`, `describeStructure`, `viewRange`,
@@ -41,8 +45,9 @@ codex plugin add agent-tools@grid
 
 The server is resolved by `npx` at launch, so new `@grid-is/agent-tools` releases are picked up on
 the next MCP server start. Pin a version by changing the `args` in `.claude-plugin/plugin.json` and
-`.mcp.json` to `["-y", "@grid-is/agent-tools@x.y.z", "--working-folder", "."]`.
+`.mcp.json` to `["-y", "@grid-is/agent-tools@x.y.z", "--working-folder", "."]` (versions before
+0.8.0 ignore `--working-folder`).
 
-The server starts in the project folder and, from agent-tools 0.8.0, reads and writes files only
+In Claude Code and local Codex sessions the server starts in the project folder and, from agent-tools 0.8.0, reads and writes files only
 there (`--working-folder .`). To work on files elsewhere, add more `--working-folder` arguments, or
 use the server-only setup in the `spreadsheet-mcp` skill with your own folders.
