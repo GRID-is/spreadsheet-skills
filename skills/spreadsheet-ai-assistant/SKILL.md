@@ -56,7 +56,10 @@ This skill can fall behind too. `npx skills update` refreshes it.
 
 1. **One model, one engine copy.** The tools and the editor both depend on
    `@grid-is/spreadsheet-engine`, so the editor's `Model` goes to the tools as it is. If
-   `npm ls @grid-is/spreadsheet-engine` shows two copies, align version ranges; never alias.
+   `npm ls @grid-is/spreadsheet-engine` shows two copies, align version ranges; never alias. With a
+   commercial license (`@grid-is/apiary` and `@grid-is/editor-react`), import from
+   `@grid-is/agent-tools/apiary/tools` instead of `@grid-is/agent-tools/tools` so the bundler never
+   pulls in `@grid-is/spreadsheet-engine`.
 2. **Tools run in the browser, the API key does not.** The chat loop runs in the page and calls the
    LLM through a small proxy on your backend. Tool calls come back to the page and execute there.
 3. **Tool edits repaint the grid but do not fire `onChange`.** Edit events come only from the user's
@@ -385,9 +388,9 @@ Written and verified against:
 - `@grid-is/agent-tools@0.8.0`
 <!-- /generated:versions -->
 
-If an installed package is newer than the versions above, read its `dist/index.d.ts` (the tools
-module is `dist/tools.d.ts`) and trust it over this file. The editor and the tools are pre-1.0 and
-their APIs move.
+If an installed package is newer than the versions above, read its shipped `.d.ts` files (the tools
+module is `dist/tools.d.ts`, or `dist/apiary-tools.d.ts` for `@grid-is/apiary`) and trust them over
+this file. The editor and the tools are pre-1.0 and their APIs move.
 
 ## License
 

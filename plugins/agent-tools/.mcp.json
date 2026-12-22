@@ -2,7 +2,7 @@
   "mcpServers": {
     "grid": {
       "command": "npx",
-      "args": ["-y", "@grid-is/agent-tools", "--working-folder", "."]
+      "args": ["-y", "-p", "@grid-is/spreadsheet-engine", "-p", "@grid-is/agent-tools", "agent-tools", "--working-folder", "."]
     }
   }
 }

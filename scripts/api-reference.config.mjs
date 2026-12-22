@@ -461,7 +461,7 @@ export const CATALOGUE = {
         {
           name: "spreadsheet-agent-tools",
           summary: "Wire GRID's spreadsheet tools into your own agent with the Claude API, OpenAI Agents SDK or LangChain.",
-          packages: [AGENT_TOOLS],
+          packages: [AGENT_TOOLS, ENGINE],
         },
         {
           name: "spreadsheet-ai-assistant",

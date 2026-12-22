@@ -1,6 +1,6 @@
 {
   "name": "agent-tools",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "GRID spreadsheet tools for Claude Code: load, inspect, edit, recalculate and debug .xlsx workbooks via the @grid-is/agent-tools MCP server, with the spreadsheet-mcp and excel-formula-debugging skills.",
   "author": {
     "name": "GRID",
@@ -12,7 +12,7 @@
   "mcpServers": {
     "grid": {
       "command": "npx",
-      "args": ["-y", "@grid-is/agent-tools", "--working-folder", "."]
+      "args": ["-y", "-p", "@grid-is/spreadsheet-engine", "-p", "@grid-is/agent-tools", "agent-tools", "--working-folder", "."]
     }
   },
   "skills": "./skills/"

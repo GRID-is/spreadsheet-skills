@@ -22,7 +22,7 @@ claude plugin install agent-tools@grid
 Claude Code, server only:
 
 ```sh
-claude mcp add grid -- npx -y @grid-is/agent-tools --working-folder .
+claude mcp add grid -- npx -y -p @grid-is/spreadsheet-engine -p @grid-is/agent-tools agent-tools --working-folder .
 ```
 
 Codex:
@@ -40,11 +40,16 @@ Cursor (`.cursor/mcp.json` in the project, or the global one), Claude Desktop
   "mcpServers": {
     "grid": {
       "command": "npx",
-      "args": ["-y", "@grid-is/agent-tools", "--working-folder", "/Users/me/models"]
+      "args": ["-y", "-p", "@grid-is/spreadsheet-engine", "-p", "@grid-is/agent-tools", "agent-tools", "--working-folder", "/Users/me/models"]
     }
   }
 }
 ```
+
+`@grid-is/agent-tools` declares the engine as an optional peer dependency, so `npx` needs both the
+engine package and `@grid-is/agent-tools` passed with `-p`, followed by the `agent-tools` binary
+name. To run on a licensed commercial engine, replace `@grid-is/spreadsheet-engine` with
+`@grid-is/apiary` (with `.npmrc` configured as in the `grid-licensing` skill).
 
 The server reads and writes files only in its working folders. Repeat `--working-folder` for more
 folders; without it the server uses a temporary folder and can't open your files. Pass an absolute
@@ -54,10 +59,11 @@ resolve inside the working folders, and paths outside them are refused. If you r
 separate executor, add `[mcp_servers.grid]` in `~/.codex/config.toml` with `environment_id`, `cwd`,
 and an absolute `--working-folder` path on the executor.
 
-The server speaks MCP over stdio and requires Node 22.13+. `npx` resolves the latest version at
-launch; pin one with `@grid-is/agent-tools@x.y.z` in `args`. `captureRange` renders PNGs and needs
-`skia-canvas` in Node; `executeOfficeJs` needs the optional `@grid-is/apiary-officejs`. Everything
-else works out of the box.
+The server speaks MCP over stdio and requires Node 22.13+ (23.5+ on Node 23) with
+`@grid-is/spreadsheet-engine`, or Node 22.19+ on 22.x or Node 24.5+ with `@grid-is/apiary`. `npx`
+resolves the latest version at launch; pin one with `@grid-is/agent-tools@x.y.z` in `args`.
+`captureRange` renders PNGs and needs `skia-canvas` in Node; `executeOfficeJs` needs the optional
+`@grid-is/apiary-officejs`. Everything else works out of the box.
 
 ## Check for updates first
 

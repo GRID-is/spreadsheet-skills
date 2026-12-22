@@ -60,8 +60,20 @@ const KNOWN_METHODS = new Set(
 // for member and static names, but their export clauses are ignored: a bundled
 // chunk such as agent-tools' index-*.d.ts re-exports its declarations under
 // minified aliases (`runFormula as C`) that the package does not expose.
+function resolvePackageDts(specifier, dts) {
+  const dir = path.join(ROOT, "node_modules", packageDir(specifier));
+  const candidate = path.join(dir, dts);
+  if (fs.existsSync(candidate)) return candidate;
+  const pkgJson = path.join(dir, "package.json");
+  if (dts === "dist/index.d.ts" && fs.existsSync(pkgJson)) {
+    const meta = JSON.parse(fs.readFileSync(pkgJson, "utf8"));
+    if (typeof meta.types === "string") return path.join(dir, meta.types);
+  }
+  return candidate;
+}
+
 function collect(specifier, dts) {
-  const file = path.join(ROOT, "node_modules", packageDir(specifier), dts);
+  const file = resolvePackageDts(specifier, dts);
   if (!fs.existsSync(file)) return { exported: new Set(), members: new Set(), statics: new Map() };
   const seen = new Set();
   const exported = new Set();
@@ -116,7 +128,11 @@ const allMembers = new Set();
 const allStatics = new Map();
 // @grid-is/agent-tools installs the engine under this alias; examples that
 // share a Model with the tools import it from there.
-const ALIASES = { "@grid-is/apiary": "@grid-is/spreadsheet-engine" };
+const ALIASES = {
+  "@grid-is/apiary": "@grid-is/spreadsheet-engine",
+  "@grid-is/agent-tools/apiary": "@grid-is/agent-tools",
+  "@grid-is/agent-tools/apiary/tools": "@grid-is/agent-tools/tools",
+};
 for (const [specifier, dts] of Object.entries(PACKAGES)) {
   const c = collect(specifier, dts);
   api[specifier] = { exported: c.exported };
@@ -153,7 +169,7 @@ function lintFences(file, text) {
     const startLine = text.slice(0, m.index).split("\n").length + 1;
     const lineOf = (idx) => startLine + code.slice(0, idx).split("\n").length - 1;
 
-    const imp = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["'](@grid-is\/[\w-]+(?:\/[\w-]+)?)["']/g;
+    const imp = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["'](@grid-is\/[\w-]+(?:\/[\w-]+)*)["']/g;
     let im;
     while ((im = imp.exec(code))) {
       const pkg = ALIASES[im[2]] ?? im[2];
