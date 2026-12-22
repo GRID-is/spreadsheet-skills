@@ -29,9 +29,22 @@ let changed = 0;
 const errors = [];
 const pending = [];
 
-function pkgVersion(pkg) {
+function pkgMeta(pkg) {
   const p = path.join(ROOT, "node_modules", pkg, "package.json");
-  return JSON.parse(fs.readFileSync(p, "utf8")).version;
+  return JSON.parse(fs.readFileSync(p, "utf8"));
+}
+
+function pkgVersion(pkg) {
+  return pkgMeta(pkg).version;
+}
+
+function resolveDtsPath(pkg, dts) {
+  if (fs.existsSync(path.join(ROOT, "node_modules", pkg, dts))) return dts;
+  const meta = pkgMeta(pkg);
+  if (dts === "dist/index.d.ts" && typeof meta.types === "string") {
+    return meta.types.replace(/^\.\//, "");
+  }
+  return dts;
 }
 
 // Writes are queued so that nothing touches the tree if an error turns up
@@ -314,12 +327,12 @@ function kindOf(decl, name) {
 // ---------------------------------------------------------------------------
 // Rendering per target
 
-function renderOutput(target, output, decl, version) {
+function renderOutput(target, output, decl, version, dts) {
   const lines = [MARKER, "", `# ${output.title}`, ""];
   lines.push(
-    `Generated from \`${target.package}@${version}\` (\`${target.dts}\`). ` +
+    `Generated from \`${target.package}@${version}\` (\`${dts}\`). ` +
       `Every public symbol listed here exists in that version. If the installed version differs, ` +
-      `read \`node_modules/${target.package}/${target.dts}\` instead; it is the source of truth.`,
+      `read \`node_modules/${target.package}/${dts}\` instead; it is the source of truth.`,
     "",
   );
   if (output.intro) lines.push(output.intro, "");
@@ -513,9 +526,10 @@ function updateSkillFiles() {
 
 for (const target of TARGETS) {
   const version = pkgVersion(target.package);
-  const decl = loadDeclarations(target.package, target.dts);
+  const dts = resolveDtsPath(target.package, target.dts);
+  const decl = loadDeclarations(target.package, dts);
   for (const output of target.outputs) {
-    writeFile(output.file, renderOutput(target, output, decl, version));
+    writeFile(output.file, renderOutput(target, output, decl, version, dts));
   }
 }
 updateSkillFiles();

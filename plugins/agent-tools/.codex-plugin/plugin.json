@@ -1,6 +1,6 @@
 {
   "name": "agent-tools",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "GRID spreadsheet tools for Codex: create, load, inspect, edit, recalculate and debug .xlsx workbooks via the @grid-is/agent-tools MCP server.",
   "author": {
     "name": "GRID",

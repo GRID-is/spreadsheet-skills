@@ -48,4 +48,7 @@ shown in the `spreadsheet-mcp` skill.
 
 The server is resolved by `npx` at launch, so new `@grid-is/agent-tools` releases are picked up on
 the next MCP server start. Pin a version by changing the `args` in `.claude-plugin/plugin.json` and
-`.mcp.json` to `["-y", "@grid-is/agent-tools@x.y.z", "--working-folder", "."]`.
+`.mcp.json` to
+`["-y", "-p", "@grid-is/spreadsheet-engine", "-p", "@grid-is/agent-tools@x.y.z", "agent-tools", "--working-folder", "."]`.
+To run on a licensed commercial engine, replace `@grid-is/spreadsheet-engine` with `@grid-is/apiary`
+(with your `.npmrc` configured).

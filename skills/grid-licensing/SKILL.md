@@ -15,8 +15,9 @@ possible.
 
 Source: the GRID Software Evaluation License v1.3, shipped as `LICENCE.md` inside each package and
 published at <https://docs.grid.is/evaluation-license/>. It covers `@grid-is/spreadsheet-engine`,
-`@grid-is/spreadsheet-viewer` and `@grid-is/spreadsheet-editor`. `@grid-is/agent-tools` runs on the
-evaluation engine, so the same terms apply to the engine it uses.
+`@grid-is/spreadsheet-viewer` and `@grid-is/spreadsheet-editor`. `@grid-is/agent-tools` runs on
+whichever engine peer you install (`@grid-is/spreadsheet-engine` for evaluation or `@grid-is/apiary`
+for production), so the same terms apply when used with the evaluation engine.
 
 **Allowed under the evaluation license**
 
@@ -102,12 +103,23 @@ Then replace each evaluation package with its commercial package and rename the 
 | `@grid-is/spreadsheet-engine` | `@grid-is/apiary` |
 | `@grid-is/spreadsheet-viewer` | `@grid-is/viewer-react` |
 | `@grid-is/spreadsheet-editor` | `@grid-is/editor-react`, which also needs `@grid-is/apiary` |
+| `@grid-is/agent-tools` | Keep `@grid-is/agent-tools`, paired with `@grid-is/apiary` instead of `@grid-is/spreadsheet-engine` |
 
 The stylesheets change too: `@grid-is/spreadsheet-viewer/style.css` becomes
 `@grid-is/viewer-react/style.css`, and `@grid-is/spreadsheet-editor/style.css` becomes
-`@grid-is/editor-react/editor-styles.css`. Search the project for `@grid-is/spreadsheet-` afterwards,
-including bundler config, test mocks and CI files, and remind the user to add `NPM_TOKEN` to their
-CI secrets. The full guide is at
+`@grid-is/editor-react/editor-styles.css`. If the project uses `@grid-is/agent-tools`, remove
+`@grid-is/spreadsheet-engine` and install `@grid-is/apiary` (no npm override is needed):
+
+- Change `@grid-is/agent-tools/tools` imports to `@grid-is/agent-tools/apiary/tools` (for browser
+  bundles and in-memory `Model` use).
+- In Node TypeScript, change `@grid-is/agent-tools` imports to `@grid-is/agent-tools/apiary` if
+  typing directly against `@grid-is/apiary` (the root entry detects `@grid-is/apiary` at runtime,
+  while its declarations target the evaluation engine; `@grid-is/apiary` requires Node 22.19+ on
+  22.x or Node 24.5+, and `@types/node` under strict TypeScript).
+- In MCP server configs, replace `-p @grid-is/spreadsheet-engine` with `-p @grid-is/apiary`.
+
+Search the project for `@grid-is/spreadsheet-` afterwards, including bundler config, test mocks and
+CI files, and remind the user to add `NPM_TOKEN` to their CI secrets. The full guide is at
 <https://docs.grid.is/installing/#switching-from-the-evaluation-packages>. The "Powered by GRID"
 notice can come out once the switch is done, but ask the user before removing it.
 

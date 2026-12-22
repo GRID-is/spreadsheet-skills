@@ -93,7 +93,7 @@ codex plugin add agent-tools@grid
 The server reads and writes files only in its working folders. The plugin passes
 `--working-folder .` for the current project folder; with any other MCP client, pass the folder
 containing your workbooks, for example
-`npx -y @grid-is/agent-tools --working-folder "/Users/me/models"`. See the `spreadsheet-mcp` skill
+`npx -y -p @grid-is/spreadsheet-engine -p @grid-is/agent-tools agent-tools --working-folder "/Users/me/models"`. See the `spreadsheet-mcp` skill
 for client-specific setup.
 
 Manual install

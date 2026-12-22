@@ -6,21 +6,27 @@ compatibility: Node 20+, ESM. The tools-only entry point also runs in the browse
 
 # Spreadsheet tools for your own agent (@grid-is/agent-tools)
 
-`@grid-is/agent-tools` packages GRID's spreadsheet engine as tools an LLM can call. It has two
-entry points:
+`@grid-is/agent-tools` packages GRID's spreadsheet engine as tools an LLM can call. It exposes
+stateful Node entries and stateless tools-only entries:
 
 - **`@grid-is/agent-tools`**: a stateful, file-based session. `createGridTools()` returns tools
   that load .xlsx files from disk, keep an active workbook, and save. Also exports the MCP server
-  helpers. Node only.
-- **`@grid-is/agent-tools/tools`**: the tools alone, running against an engine `Model` you pass in.
-  No file system, no MCP. Works in Node and in a browser bundle.
+  helpers. Node only. Detects `@grid-is/apiary` or `@grid-is/spreadsheet-engine` at runtime
+  (preferring `@grid-is/apiary`); its TypeScript declarations target `@grid-is/spreadsheet-engine`.
+- **`@grid-is/agent-tools/tools`**: the tools alone, running against a `@grid-is/spreadsheet-engine`
+  `Model` you pass in. No file system, no MCP. Works in Node and in a browser bundle.
+- **`@grid-is/agent-tools/apiary`** and **`@grid-is/agent-tools/apiary/tools`**: commercial
+  equivalents statically bound and typed against `@grid-is/apiary`. Use `/apiary/tools` in browser
+  bundles or against an in-memory `Model`, and `/apiary` in Node TypeScript when typing directly
+  against `@grid-is/apiary` (`@types/node` is needed under strict TypeScript).
 
 ```sh
-npm install @grid-is/agent-tools
+npm install @grid-is/agent-tools @grid-is/spreadsheet-engine
 ```
 
-The engine, `@grid-is/spreadsheet-engine`, is a peer dependency; npm 7 and later install it with
-the package. No registry token is needed.
+`@grid-is/agent-tools` declares `@grid-is/spreadsheet-engine` and `@grid-is/apiary` as optional
+peer dependencies, so install one engine package alongside it. No registry token is needed for
+`@grid-is/spreadsheet-engine`. With a commercial license, install `@grid-is/apiary` instead.
 
 ## Check for updates first
 
@@ -32,7 +38,7 @@ if the project already gets upgrade pull requests from Dependabot or Renovate (a
 `.github/dependabot.yml`, `renovate.json` or `.github/renovate.json` file).
 
 ```sh
-npm outdated @grid-is/agent-tools
+npm outdated @grid-is/agent-tools @grid-is/spreadsheet-engine
 ```
 
 GRID ships new versions often, and minor versions add features as well as fixes. If the command
@@ -165,24 +171,30 @@ editable grid on one model.
 
 ## One engine copy
 
-The tools, `@grid-is/spreadsheet-editor` and `@grid-is/spreadsheet-viewer` all depend on the same
-package, `@grid-is/spreadsheet-engine`, so one install gives one engine and a `Model` from the
-editor works in the tools as it is. No bundler alias is needed. If `npm ls @grid-is/spreadsheet-engine`
-ever shows two copies, the version ranges the packages declare do not overlap; align them rather
-than aliasing.
+The tools, `@grid-is/spreadsheet-editor` and `@grid-is/spreadsheet-viewer` all depend on
+`@grid-is/spreadsheet-engine` (or `@grid-is/apiary` with `@grid-is/editor-react` and
+`@grid-is/viewer-react` under a commercial license), so one install gives one engine and a `Model`
+from the editor works in the tools as it is. No bundler alias is needed. If
+`npm ls @grid-is/spreadsheet-engine` (or `npm ls @grid-is/apiary`) ever shows two copies, the
+version ranges the packages declare do not overlap; align them rather than aliasing.
 
 ## Running on a licensed engine
 
-With a commercial license, point the engine's package name at the licensed build with an npm
-override; the tools, the editor and the viewer then all run on it. The licensed build is private on
-npm and installs with the npm token that comes with the license (set up as in the `grid-licensing`
-skill):
+With a commercial license, install `@grid-is/apiary` alongside `@grid-is/agent-tools` instead of
+`@grid-is/spreadsheet-engine` (with `.npmrc` configured as in the `grid-licensing` skill). Because
+both engine peers are optional, `@grid-is/spreadsheet-engine` is not installed and no npm override
+is needed:
 
-```json
-"overrides": { "@grid-is/spreadsheet-engine": "npm:@grid-is/apiary@^19.0.0" }
+```sh
+npm install @grid-is/agent-tools @grid-is/apiary
 ```
 
-(Set the version your license covers.) Nothing in the tools changes.
+- In Node, `@grid-is/agent-tools` detects `@grid-is/apiary` automatically at runtime; import from
+  `@grid-is/agent-tools/apiary` in TypeScript to type against `@grid-is/apiary` directly (requires
+  Node 22.19+ on 22.x or Node 24.5+, and `@types/node` under strict TypeScript).
+- In browser bundles or against an in-memory `@grid-is/apiary` `Model`, import from
+  `@grid-is/agent-tools/apiary/tools` (never `@grid-is/agent-tools/apiary`, which uses Node
+  built-ins).
 
 ## What the tools do
 
@@ -216,11 +228,13 @@ Docs: <https://docs.grid.is/agent-tools/>.
 Written and verified against:
 
 - `@grid-is/agent-tools@0.8.0`
+- `@grid-is/spreadsheet-engine@19.1.1`
 <!-- /generated:versions -->
 
-If the installed `@grid-is/agent-tools` is newer than the version above, read
-`node_modules/@grid-is/agent-tools/dist/index.d.ts` and `dist/tools.d.ts`, or call
-`createGridTools()` and print each tool's `name` and `description`, and trust that over this file.
+If the installed `@grid-is/agent-tools` is newer than the version above, read the `.d.ts` files
+under `node_modules/@grid-is/agent-tools/dist/` (`eval-entry.d.ts`, `tools.d.ts`, `apiary.d.ts`,
+`apiary-tools.d.ts`), or call `createGridTools()` and print each tool's `name` and `description`,
+and trust that over this file.
 
 ## License
 
