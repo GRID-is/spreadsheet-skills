@@ -382,7 +382,7 @@ Written and verified against:
 
 - `@grid-is/spreadsheet-editor@0.14.0`
 - `@grid-is/spreadsheet-engine@19.1.1`
-- `@grid-is/agent-tools@0.7.0`
+- `@grid-is/agent-tools@0.8.0`
 <!-- /generated:versions -->
 
 If an installed package is newer than the versions above, read its `dist/index.d.ts` (the tools

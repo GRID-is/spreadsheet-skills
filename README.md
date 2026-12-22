@@ -85,16 +85,16 @@ and `excel-formula-debugging` skills:
 claude plugin marketplace add GRID-is/spreadsheet-skills
 claude plugin install agent-tools@grid
 
-# Codex (local sessions)
+# Codex
 codex plugin marketplace add GRID-is/spreadsheet-skills
 codex plugin add agent-tools@grid
 ```
 
-In Claude Code and local Codex sessions the plugin gives the server the project folder as its
-working folder. From agent-tools 0.8.0 the server reads and writes files only in its working
-folders. With any other MCP client, run the server with an absolute folder, for example
-`npx -y @grid-is/agent-tools --working-folder "/Users/me/models"`. Codex with a separate executor
-needs its own server entry. The `spreadsheet-mcp` skill has the setup for each client.
+The server reads and writes files only in its working folders. The plugin passes
+`--working-folder .` for the current project folder; with any other MCP client, pass the folder
+containing your workbooks, for example
+`npx -y @grid-is/agent-tools --working-folder "/Users/me/models"`. See the `spreadsheet-mcp` skill
+for client-specific setup.
 
 Manual install
 --------------

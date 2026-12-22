@@ -61,9 +61,10 @@ Every tool from `createGridTools()` is a plain object:
 
 ```ts
 interface GridTool {
-  name: string;                 // "loadWorkbook", "editCells", ...
-  description: string;          // written for the model, includes examples
-  inputSchema: z.ZodRawShape;   // zod raw shape of the parameters
+  name: string;                  // "loadWorkbook", "editCells", ...
+  description: string;           // written for the model, includes examples
+  inputSchema: z.ZodRawShape;    // zod raw shape of the parameters
+  annotations?: ToolAnnotations; // readOnlyHint, destructiveHint, openWorldHint
   run(args: unknown): Promise<{ text: string; isError: boolean; image?: { data: string; mimeType: string } }>;
 }
 ```
@@ -100,9 +101,12 @@ async function handleToolUse(block) {
 }
 ```
 
-`createGridTools(cwd)` resolves relative paths against `cwd`. One tool set holds one session's
-workbooks; create a set per conversation. The Anthropic SDK's tool runner and the Agent SDK accept
-the same tool objects plus a handler like `handleToolUse`, so there is no loop to write.
+`createGridTools(cwd)` resolves relative paths against `cwd`. Pass `{ workingFolders }` as the
+second argument to restrict `loadWorkbook`, `createWorkbook` and `saveWorkbook` to specific
+folders (unrestricted by default; confining `executeOfficeJs` as well needs Node's `--permission`
+flags). One tool set holds one session's workbooks; create a set per conversation. The Anthropic
+SDK's tool runner and the Agent SDK accept the same tool objects plus a handler like
+`handleToolUse`, so there is no loop to write.
 
 ## Other frameworks
 
@@ -211,7 +215,7 @@ Docs: <https://docs.grid.is/agent-tools/>.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/agent-tools@0.7.0`
+- `@grid-is/agent-tools@0.8.0`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/agent-tools` is newer than the version above, read

@@ -1,7 +1,7 @@
 ---
 name: spreadsheet-mcp
 description: Work with Excel .xlsx files from an AI coding agent using GRID's agent-tools MCP server. Read this before the first call to any grid MCP tool, even for a simple create or edit; it carries the conventions the tools expect for references, values and formulas. Load, create, inspect, read calculated values, edit cells and formulas, fill, format, manage sheets and rows, run formulas, what-if, goal seek, trace precedents and dependents, and save. Use when a task involves a spreadsheet file on disk, for example "open budget.xlsx", "what's in this spreadsheet", "update the assumptions and recalculate", "add a sheet", "fill this formula down", "build a financial model", "fix the errors in this workbook", "save as a new xlsx". Includes setup for Claude Code, Cursor, Claude Desktop and Codex, the full tool catalogue, and the conventions for references, values and formulas.
-compatibility: Any MCP client. The server runs on Node 20+ via npx (Node 22.13+ from agent-tools 0.8.0). Claude Code and Codex users can install it as a plugin from this repo.
+compatibility: Any MCP client. The server runs on Node 22.13+ via npx. Claude Code and Codex users can install it as a plugin from this repo.
 ---
 
 # Spreadsheets over MCP (@grid-is/agent-tools)
@@ -19,38 +19,20 @@ claude plugin marketplace add GRID-is/spreadsheet-skills
 claude plugin install agent-tools@grid
 ```
 
-Claude Code, server only (Claude Code starts the server in the project folder, so `.` is that
-folder):
+Claude Code, server only:
 
 ```sh
 claude mcp add grid -- npx -y @grid-is/agent-tools --working-folder .
 ```
 
-Codex, in a local session (the plugin's server starts in the session folder, so `.` is that
-folder):
+Codex:
 
 ```sh
 codex plugin marketplace add GRID-is/spreadsheet-skills
 codex plugin add agent-tools@grid
 ```
 
-Codex with a separate executor starts plugin servers in the plugin's install folder, so the
-plugin's `--working-folder .` doesn't reach your project there. Add the server yourself in
-`~/.codex/config.toml`, with the executor's ID and the project's absolute path on the executor as
-both `cwd` and the working folder:
-
-```toml
-[mcp_servers.grid]
-command = "npx"
-args = ["-y", "@grid-is/agent-tools", "--working-folder", "/path/to/project"]
-environment_id = "<executor id>"
-cwd = "/path/to/project"
-```
-
-Without `environment_id` the server runs on the host, not the executor, and without `cwd` Codex
-refuses to start it.
-
-Cursor (`.cursor/mcp.json` in the project, or the global one) and Claude Desktop
+Cursor (`.cursor/mcp.json` in the project, or the global one), Claude Desktop
 (`claude_desktop_config.json`), and any other MCP client:
 
 ```json
@@ -64,22 +46,23 @@ Cursor (`.cursor/mcp.json` in the project, or the global one) and Claude Desktop
 }
 ```
 
-Give the folder with your workbooks as an absolute path, because Claude Desktop and some other
-clients start servers in `/`. From agent-tools 0.8.0 the server reads and writes files only in its
-working folders. Relative paths resolve inside them (in the first one when the server starts
-elsewhere), and a path outside them is refused with a message that names them. Repeat
-`--working-folder` for more folders. Without it the server works in a new temporary folder, so it
-can't open your files. Earlier versions ignore the flag.
+The server reads and writes files only in its working folders. Repeat `--working-folder` for more
+folders; without it the server uses a temporary folder and can't open your files. Pass an absolute
+path unless your client starts MCP servers in the project folder (Claude Code and local Codex do, so
+`.` works there; Claude Desktop and some other clients start in `/`). Relative paths in tool calls
+resolve inside the working folders, and paths outside them are refused. If you run Codex with a
+separate executor, add `[mcp_servers.grid]` in `~/.codex/config.toml` with `environment_id`, `cwd`,
+and an absolute `--working-folder` path on the executor.
 
-The server speaks MCP over stdio. `npx` resolves the latest version at launch; pin one with
-`@grid-is/agent-tools@x.y.z` in `args` (versions before 0.8.0 ignore `--working-folder`). `captureRange` renders PNGs and needs `skia-canvas` in
-Node; `executeOfficeJs` needs the optional `@grid-is/apiary-officejs`. Everything else works out of
-the box.
+The server speaks MCP over stdio and requires Node 22.13+. `npx` resolves the latest version at
+launch; pin one with `@grid-is/agent-tools@x.y.z` in `args`. `captureRange` renders PNGs and needs
+`skia-canvas` in Node; `executeOfficeJs` needs the optional `@grid-is/apiary-officejs`. Everything
+else works out of the box.
 
 ## Check for updates first
 
 <!-- generated:update-check -->
-If the MCP config pins a version (for example `@grid-is/agent-tools@0.7.0`), compare it once per
+If the MCP config pins a version (for example `@grid-is/agent-tools@0.8.0`), compare it once per
 session with `npm view @grid-is/agent-tools version`. Skip this if the project's CLAUDE.md or
 AGENTS.md has the line `GRID packages: don't suggest upgrading before YYYY-MM-DD.` with a date that
 has not passed yet, and don't mention the check. If a newer version is out, say so in one line and
@@ -177,7 +160,7 @@ instead of an MCP client, see the `spreadsheet-agent-tools` skill.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/agent-tools@0.7.0`
+- `@grid-is/agent-tools@0.8.0`
 <!-- /generated:versions -->
 
 `npx` fetches the latest server, so the tool list may be newer than this skill. The server's own

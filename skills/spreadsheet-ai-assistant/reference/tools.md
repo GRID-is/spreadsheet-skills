@@ -2,7 +2,7 @@
 
 # @grid-is/agent-tools: tool catalogue
 
-Generated from `@grid-is/agent-tools@0.7.0` by calling `createGridTools()`. 28 tools. Every tool operates on the active workbook, the one most recently loaded, created or selected. Parameter types are the JSON Schema derived from each tool's zod schema.
+Generated from `@grid-is/agent-tools@0.8.0` by calling `createGridTools()`. 28 tools. Every tool operates on the active workbook, the one most recently loaded, created or selected. Parameter types are the JSON Schema derived from each tool's zod schema.
 
 ## Workbook lifecycle
 
@@ -24,11 +24,11 @@ Create a blank single-sheet workbook in memory and make it the active workbook. 
 
 ### saveWorkbook
 
-Save the active workbook to an .xlsx file. Provide a new path, or set overwrite: true to write over an existing file (including the source).
+Save the active workbook to an .xlsx or .xlsm file. Provide a new path, or set overwrite: true to write over an existing file (including the source).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `path` | `string` | no | Output path. Defaults to the source path. |
+| `path` | `string` | no | Output path ending in .xlsx or .xlsm. Defaults to the source path. |
 | `overwrite` | `boolean` | no | Overwrite an existing file. Default false. |
 
 ### listWorkbooks
