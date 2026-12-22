@@ -37,8 +37,15 @@ codex plugin add agent-tools@grid
 - The skills above, loaded automatically when a task involves .xlsx files, formulas or
   financial models.
 
+## Working folders
+
+The server reads and writes files only in its working folders. The plugin passes
+`--working-folder .`, giving access to the project folder. To work on files elsewhere (or with a
+separate Codex executor), add `--working-folder` arguments or configure the server directly as
+shown in the `spreadsheet-mcp` skill.
+
 ## Updating
 
 The server is resolved by `npx` at launch, so new `@grid-is/agent-tools` releases are picked up on
 the next MCP server start. Pin a version by changing the `args` in `.claude-plugin/plugin.json` and
-`.mcp.json` to `["-y", "@grid-is/agent-tools@x.y.z"]`.
+`.mcp.json` to `["-y", "@grid-is/agent-tools@x.y.z", "--working-folder", "."]`.

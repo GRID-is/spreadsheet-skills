@@ -14,7 +14,7 @@
     "test:examples": "node scripts/run-examples.mjs"
   },
   "devDependencies": {
-    "@grid-is/agent-tools": "^0.7.0",
+    "@grid-is/agent-tools": "^0.8.0",
     "@grid-is/spreadsheet-editor": "^0.14.0",
     "@grid-is/spreadsheet-engine": "^19.1.1",
     "@grid-is/spreadsheet-viewer": "^4.0.0",

@@ -90,7 +90,11 @@ codex plugin marketplace add GRID-is/spreadsheet-skills
 codex plugin add agent-tools@grid
 ```
 
-The MCP server itself works with any MCP client: `npx -y @grid-is/agent-tools`.
+The server reads and writes files only in its working folders. The plugin passes
+`--working-folder .` for the current project folder; with any other MCP client, pass the folder
+containing your workbooks, for example
+`npx -y @grid-is/agent-tools --working-folder "/Users/me/models"`. See the `spreadsheet-mcp` skill
+for client-specific setup.
 
 Manual install
 --------------

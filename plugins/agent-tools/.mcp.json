@@ -2,7 +2,7 @@
   "mcpServers": {
     "grid": {
       "command": "npx",
-      "args": ["-y", "@grid-is/agent-tools"]
+      "args": ["-y", "@grid-is/agent-tools", "--working-folder", "."]
     }
   }
 }

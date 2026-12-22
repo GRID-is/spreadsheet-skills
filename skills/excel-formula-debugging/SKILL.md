@@ -17,7 +17,7 @@ below.
 ## Check for updates first
 
 <!-- generated:update-check -->
-If the MCP config pins a version (for example `@grid-is/agent-tools@0.7.0`), compare it once per
+If the MCP config pins a version (for example `@grid-is/agent-tools@0.8.0`), compare it once per
 session with `npm view @grid-is/agent-tools version`. Skip this if the project's CLAUDE.md or
 AGENTS.md has the line `GRID packages: don't suggest upgrading before YYYY-MM-DD.` with a date that
 has not passed yet, and don't mention the check. If a newer version is out, say so in one line and
@@ -148,7 +148,7 @@ outputs that depend on it.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/agent-tools@0.7.0`
+- `@grid-is/agent-tools@0.8.0`
 <!-- /generated:versions -->
 
 `npx` fetches the latest server, so tool descriptions in your client are authoritative if they

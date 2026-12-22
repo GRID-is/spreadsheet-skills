@@ -2,7 +2,7 @@
 
 # @grid-is/agent-tools API (package root)
 
-Generated from `@grid-is/agent-tools@0.7.0` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/agent-tools/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/agent-tools@0.8.0` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/agent-tools/dist/index.d.ts` instead; it is the source of truth.
 
 The stateful, file-based tool set and the MCP server helpers. See tools.md for the tool catalogue.
 
@@ -26,11 +26,32 @@ description: string
 inputSchema: z.ZodRawShape
 ```
 
+### annotations
+
+```ts
+annotations?: ToolAnnotations
+```
+
 ### run()
 
 ```ts
 run(args: unknown): Promise<ToolResult>
 ```
+
+## interface GridToolsOptions
+
+### workingFolders
+
+```ts
+workingFolders?: string[]
+```
+
+Folders the workbook tools may read and write, with their subfolders, relative to `cwd`. They
+must exist. loadWorkbook, createWorkbook and saveWorkbook refuse paths outside them, compared
+after resolving symlinks. When `cwd` is outside them, relative paths resolve against the first.
+This confines those tools only: code run by executeOfficeJs can still reach any file unless the
+process runs under Node's permission model, as the MCP server does with `--working-folder`.
+Default: no restriction.
 
 ## class SpreadsheetTool
 
@@ -123,7 +144,7 @@ const captureRange: SpreadsheetTool<z.ZodObject<{
 ### function createGridTools()
 
 ```ts
-function createGridTools(cwd?: string): GridTool[]
+function createGridTools(cwd?: string, options?: GridToolsOptions): GridTool[]
 ```
 
 ### const dependents
