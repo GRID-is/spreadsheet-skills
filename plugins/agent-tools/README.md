@@ -41,4 +41,8 @@ codex plugin add agent-tools@grid
 
 The server is resolved by `npx` at launch, so new `@grid-is/agent-tools` releases are picked up on
 the next MCP server start. Pin a version by changing the `args` in `.claude-plugin/plugin.json` and
-`.mcp.json` to `["-y", "@grid-is/agent-tools@x.y.z"]`.
+`.mcp.json` to `["-y", "@grid-is/agent-tools@x.y.z", "--working-folder", "."]`.
+
+The server starts in the project folder and, from agent-tools 0.8.0, reads and writes files only
+there (`--working-folder .`). To work on files elsewhere, add more `--working-folder` arguments, or
+use the server-only setup in the `spreadsheet-mcp` skill with your own folders.
