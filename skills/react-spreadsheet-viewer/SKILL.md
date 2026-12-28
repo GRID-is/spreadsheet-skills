@@ -227,8 +227,8 @@ Docs: <https://docs.grid.is/spreadsheet-viewer/>.
 <!-- generated:versions -->
 Written and verified against:
 
-- `@grid-is/spreadsheet-viewer@4.0.0`
-- `@grid-is/spreadsheet-engine@19.1.1`
+- `@grid-is/spreadsheet-viewer@4.1.0`
+- `@grid-is/spreadsheet-engine@19.3.0`
 <!-- /generated:versions -->
 
 If the installed `@grid-is/spreadsheet-viewer` is newer than the version above, read

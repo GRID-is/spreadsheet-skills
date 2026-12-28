@@ -2,7 +2,7 @@
 
 # Other exported symbols
 
-Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.3.0` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 ## class ActivateHiddenSheetError extends EditBlockedError
 
@@ -62,10 +62,13 @@ constructor(sheetName: string, workbookName: string, operation: "hide" | "remove
 
 ## class ArrayEditBlockedError extends EditBlockedError
 
-Thrown when an edit would change part, but not all, of an array formula's range (a CSE array or
-a dynamic spill). Raised by data table creation ({@link Workbook.editCell} with `dt`), as Excel's
-What-If > Data Table command refuses part of a CSE array; a result range covering all of an
-array replaces it, as in Excel.
+Thrown when an edit would change part, but not all, of an array formula's range. Raised by:
+
+- {@link Workbook.moveCells}, {@link Workbook.deleteCells} and {@link Workbook.insertCells}, for a
+  CSE array
+- data table creation ({@link Workbook.editCell} with `dt`), for a CSE array or a dynamic spill,
+  as Excel's What-If > Data Table command refuses part of a CSE array; a result range covering
+  all of an array replaces it, as in Excel
 
 ### name
 
@@ -107,6 +110,59 @@ type ChartGraphicInfo = {
 
 A chart graphic as {@link Graphics.getChart} reads it: copies, never the workbook's own objects.
 
+## class ConditionalFormattingManager
+
+Manages a workbook's conditional formatting rules.
+
+### new ConditionalFormattingManager()
+
+```ts
+constructor(workbook: Workbook)
+```
+
+### get()
+
+```ts
+get(sheetName: string): CFRule[]
+```
+
+Returns copies of a sheet's conditional formatting, if any.
+
+## class DifferentialStyles
+
+Partial styles that store only the properties that should change.
+
+### new DifferentialStyles()
+
+```ts
+constructor(styles: DifferentialStyle[])
+```
+
+### get()
+
+```ts
+get(index: number): DifferentialStyle | null
+```
+
+Returns a copy of the differential style at an index, or `null` if there is no differential
+style at that index.
+
+### getAll()
+
+```ts
+getAll(): DifferentialStyle[]
+```
+
+Returns copies of all differential styles.
+
+### size
+
+```ts
+get size(): number
+```
+
+Returns the number of differential styles.
+
 ### type FilterOptions
 
 ```ts
@@ -116,14 +172,22 @@ type FilterOptions = {
 }
 ```
 
+### type GraphicInfo
+
+```ts
+type GraphicInfo = ChartGraphicInfo | ShapeGraphicInfo
+```
+
+A chart, shape or connector graphic as {@link Graphics.list} reads it.
+
 ## class Graphics
 
-Operations on a sheet's graphics, reached as `sheet.graphics`; only chart graphics, for now. A
-graphic is one object on the sheet, as Excel's Selection Pane lists them: a chart frame,
-picture, shape or group. Its `id` is unique on the sheet. It sits in a drawing, the container
-anchored to the sheet (`sheet.drawings`). A chart graphic shows a chart: the record
-`workbook.charts[graphic.chartId]`. Methods take and return JSF, and copy both ways. Apiary
-doesn't build charts: a client passes in a JSF chart.
+Operations on a sheet's graphics, reached as `sheet.graphics`: charts, shapes and connectors,
+for now. A graphic is one object on the sheet, as Excel's Selection Pane lists them: a chart
+frame, picture, shape or group. Its `id` is unique on the sheet. It sits in a drawing, the
+container anchored to the sheet (`sheet.drawings`). A chart graphic shows a chart: the record
+`workbook.charts[graphic.chartId]`; a shape or connector holds all of itself. Methods take and
+return JSF, and copy both ways. Apiary doesn't build charts or shapes: a client passes in JSF.
 
 ### new Graphics()
 
@@ -140,18 +204,102 @@ getChart(id: string): ChartGraphicInfo | null
 The chart graphic `id`, where it sits, and the chart it shows; null if the sheet has no chart
 graphic `id`, or the chart record it names is missing.
 
+### list()
+
+```ts
+list(): GraphicInfo[]
+```
+
+The chart, shape and connector graphics on this sheet, as getChart and getShape read them, in
+drawing order, which is the order they are stacked in, back to front; a graphic in a group
+comes where its group is, in the group's order. A chart graphic whose chart record is missing
+is left out.
+
+### getShape()
+
+```ts
+getShape(id: string): ShapeGraphicInfo | null
+```
+
+The shape or connector graphic `id` and where it sits; null if the sheet has no shape or
+connector graphic `id`.
+
+### addShape()
+
+```ts
+addShape(shape: ShapeInput, anchor: GraphicAnchor, options?: {
+    kind?: string;
+  } | null): ShapeGraphic
+```
+
+Add a shape or connector to the sheet, in a new drawing of its own. The graphic's id is one
+more than the highest on the sheet; its name, unless given, is `options.kind` and a number one
+less than the id, such as "Rectangle 1" for kind "Rectangle". Without a kind, it is "Shape" or
+"Connector". Excel names a shape after its preset; the client knows which name that is. Its
+offset and size are set to the anchor's box, in `shape.xfrm`; a flip and turn it has there
+are kept, or where it has no `shape.xfrm`, those of the graphic's own `xfrm`, which is not
+kept. A shape turned by about a quarter is anchored around its outline, as Excel anchors it.
+A connector draws nothing in Excel unless it has a `line` (or a style that gives one).
+
+Returns: a copy of the new graphic
+
+### setShape()
+
+```ts
+setShape(id: string, content: ShapeContent): void
+```
+
+Replace the geometry and styling (`shape`) and the text of shape or connector `id` with
+copies of `content`'s; a field that `content` leaves out is removed, but for the shape's
+offset and size, which are kept: without a `shape`, a shape whose offset and size are in its
+`shape.xfrm` keeps only that `xfrm` there. A `flip` or `rot` in `content.shape.xfrm` replaces
+the graphic's; one left out is kept. A turn is made as Excel turns a shape: its box before the
+turn stays where it is, and its anchor is moved around the new outline where the turn crosses
+45° (or 135°, 225°, 315°). An outline that would start above or left of the sheet is cut at
+its edge and the shape shortened to fit, as Excel narrows a shape it turns at the top of the
+sheet; that is the one change to its size. A shape that shares its
+drawing with others is first given a drawing of its own, as by setZOrder, so they stay where
+they are. An offset and size in `xfrm` are not read.
+
+### setZOrder()
+
+```ts
+setZOrder(id: string, order: ZOrder): void
+```
+
+Move graphic `id` among the sheet's graphics, which are stacked in drawing order: to the
+front or back of them all, or one forward or backward, past the next graphic (and any empty
+drawings between). Any graphic of a drawing's own can be moved, a group or picture too. A
+graphic that shares its drawing with others is first given a drawing of its own, with the
+same anchor, where it is stacked among them, even when it is already where `order` would move
+it; nothing is restacked then.
+
 ### addChart()
 
 ```ts
 addChart(chart: Chart, anchor: GraphicAnchor, options?: {
     name?: string;
+    id?: string;
+    chartId?: string;
   } | null): GraphicChart
 ```
 
-Add a chart to the sheet, in a new drawing of its own. Stores a copy of `chart` in
-`workbook.charts` under a new key. The graphic's id is one more than the highest on the
-sheet; its name, unless given, is "Chart N" with N one less than the id, as Excel names them.
+Add a chart to the sheet, in a new drawing of its own, on top of the sheet's other drawings.
 A chart that has no axis for one of its scales is left out when the workbook is saved as XLSX.
+If this throws, nothing is changed.
+
+- `chart`: the chart to show; a copy of it is stored in `workbook.charts`
+- `anchor`: where the drawing is placed on the sheet
+- `options`: optional settings; `null` is the same as leaving them out
+- `options.name`: the graphic's name. Default: "Chart N", with N one less than the graphic's
+ID, as Excel names them.
+- `options.id`: the ID of the graphic (the chart's frame on this sheet), which is what
+`getChart`, `setChart` and `delete` take: an integer from 2 to 2147483647 in string form,
+without leading zeros, which no graphic on the sheet has. Default: one more than the highest
+ID on the sheet.
+- `options.chartId`: the key to store the chart under in `workbook.charts`. It must be new:
+a deleted graphic whose chart another graphic still shows can't be added back under its
+`chartId`. Default: the lowest free `chart<n>`.
 
 Returns: a copy of the new graphic
 
@@ -170,7 +318,10 @@ several graphics changes for all of them.
 setPosition(id: string, anchor: GraphicAnchor): void
 ```
 
-Move graphic `id`: replace its drawing's anchor with a copy of `anchor`.
+Move graphic `id`: replace its drawing's anchor with a copy of `anchor`. A graphic that
+shares its drawing with others is first given a drawing of its own, as by setZOrder, so they
+stay where they are. A shape or connector also takes the anchor's box as its offset and size,
+keeping its flip and turn.
 
 ### setName()
 
@@ -188,10 +339,12 @@ delete(id: string): boolean
 
 Delete graphic `id`: take it out of its group, and each group and the drawing that leaves
 empty; ungroup a group left with one graphic, keeping that graphic where it was, and fit the
-groups that are left around their content, as Excel does. The chart record it showed is
-removed from `workbook.charts` once no graphic on any sheet shows it.
+groups that are left around their content, as Excel does. For a chart, the chart record it
+showed is removed from `workbook.charts` once no graphic on any sheet shows it. The images
+that the graphic, its chart, or the groups it leaves showed are removed from `workbook.images`
+once nothing else in the workbook shows them.
 
-Returns: false if the sheet has no chart graphic `id`
+Returns: false if the sheet has no chart, shape or connector graphic `id`
 
 ## class LastVisibleSheetBlockedError extends EditBlockedError
 
@@ -210,6 +363,15 @@ name: string
 ```ts
 constructor(sheetName: string, operation: "hide" | "remove")
 ```
+
+### type NonReferenceValue
+
+```ts
+type NonReferenceValue = CellValue | Lambda
+```
+
+A single value that is not a reference: what a cell has, or a lambda, as a defined name or a
+LET name can have
 
 ### type PivotAddOptions
 
@@ -752,7 +914,8 @@ type SetDefinedNameOptions<AbortOnError extends true | false = false> = {
   sheet?: WorkSheet | null;
   /**
    * Return null and make no change if the formula has any errors, rather than making the defined
-   * name anyway and recording the error with `addError`.
+   * name anyway and recording the error with `addError`; or if the formula parser refuses to name
+   * the first sheet in it (see `qualifyUnprefixedReferences`), rather than throwing.
    * @default false
    */
   abortOnError?: AbortOnError;
@@ -762,13 +925,69 @@ type SetDefinedNameOptions<AbortOnError extends true | false = false> = {
    */
   validateNow?: boolean;
   /**
-   * Name the first sheet explicitly in any reference of a workbook-scoped name that names an
-   * address but no sheet. Set false to store the formula exactly as given.
+   * Name a sheet explicitly where the formula leaves it out: the first sheet, in any reference of
+   * a workbook-scoped name that names an address but no sheet; and the name's own sheet, in any
+   * unqualified name of a sheet-scoped name that the sheet has a name for. Also qualify by the
+   * workbook each name qualified by a sheet where it reads the workbook-scoped name. Set false to
+   * store the formula exactly as given.
+   *
+   * A name stored as `Sheet1!x` names that sheet's own `x` alone. So with false, such a name now
+   * reads `#NAME?` while the sheet has no `x`, also beside a workbook-scoped `x`. Previously, it
+   * read the workbook-scoped `x`.
    * @default true
    */
   qualifyUnprefixedReferences?: boolean;
 }
 ```
+
+### type ShapeContent
+
+```ts
+type ShapeContent = Pick<GraphicShape, "shape" | "text">
+```
+
+What {@link Graphics.setShape} replaces: a shape's geometry and styling, and its text. Of
+`shape.xfrm`, only the flip and turn are read.
+
+### type ShapeGraphic
+
+```ts
+type ShapeGraphic = GraphicShape | GraphicConnectionShape
+```
+
+A shape or a connector: the graphics {@link Graphics.addShape} adds.
+
+### type ShapeGraphicInfo
+
+```ts
+type ShapeGraphicInfo = {
+  /** The graphic, as stored in the sheet's drawings. */
+  graphic: ShapeGraphic;
+  /**
+   * Where the graphic sits. For a graphic in a group, an anchor of the group drawing's kind
+   * around where the graphic is drawn, worked out through the group transforms.
+   */
+  anchor: GraphicAnchor;
+  /** Whether the graphic is in a group; its position then can't be set. */
+  grouped: boolean;
+}
+```
+
+A shape or connector graphic as {@link Graphics.getShape} reads it: copies, never the
+workbook's own objects.
+
+### type ShapeInput
+
+```ts
+type ShapeInput = (Omit<GraphicShape, "id" | "name"> & {
+  name?: string;
+}) | (Omit<GraphicConnectionShape, "id" | "name"> & {
+  name?: string;
+})
+```
+
+A shape or connector to add with {@link Graphics.addShape}: the graphic without the `id` the
+sheet gives it. Its `name` may be left out for a default one.
 
 ### type StylePatch
 
@@ -808,6 +1027,14 @@ type UnsupportedFeatureTag = UnsupportedTag
 ```
 
 Identifier of an unsupported feature, as the converter reports it.
+
+### type ZOrder
+
+```ts
+type ZOrder = "front" | "back" | "forward" | "backward"
+```
+
+Where {@link Graphics.setZOrder} moves a graphic among those on the sheet.
 
 ### function formulaForDisplay()
 
