@@ -2,7 +2,7 @@
 
 # describeWorkbook: labelled inputs, outputs and data regions
 
-Generated from `@grid-is/spreadsheet-engine@19.1.1` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
+Generated from `@grid-is/spreadsheet-engine@19.3.0` (`dist/index.d.ts`). Every public symbol listed here exists in that version. If the installed version differs, read `node_modules/@grid-is/spreadsheet-engine/dist/index.d.ts` instead; it is the source of truth.
 
 `describeWorkbook(workbook)` analyses a workbook and returns labelled parameters (inputs), calculated cells (outputs) and data islands with detected headers. `toString()` gives a plain-text description suitable for a prompt.
 
@@ -19,6 +19,16 @@ function describeWorkbook(wb: Workbook, options?: Partial<DescriptionOptions>): 
 ```ts
 workbook: Workbook
 ```
+
+### dependenciesIndexed
+
+```ts
+dependenciesIndexed: boolean
+```
+
+Whether the workbook's formulas were indexed in the model's dependency graph when described.
+When `false` (for example after loading with `readOnly: true`), `parameters`, `calculated`,
+and `chunkedGraph` are empty and island/label detection omits formula-dependent structures.
 
 ### totalFormulas
 
